@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Shield, Lock } from "lucide-react";
 import { Button } from "@/components/ui/buttons/Button";
-import { galleryPrivacyService } from "@/services/social";
+import { galleryPrivacyService } from "@/services/social/social/GalleryPrivacyService";
 import { toast } from "@/hooks/useToast";
 
 interface GalleryItem {

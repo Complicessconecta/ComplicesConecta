@@ -43,7 +43,10 @@ export default defineConfig(({ mode }) => {
             const wantsHtml = acceptHeader.includes("text/html");
             if (wantsHtml) return next();
 
-            const indexHtmlPath = path.resolve(server.config.root, "index.html");
+            const indexHtmlPath = path.resolve(
+              server.config.root,
+              "index.html",
+            );
             const rawHtml = fs.readFileSync(indexHtmlPath, "utf-8");
 
             const html = await server.transformIndexHtml(url, rawHtml);
@@ -251,6 +254,44 @@ export default defineConfig(({ mode }) => {
                   id.includes("src/components/wallet/DemoWallet") ||
                   id.includes(
                     "src/services/social/notifications/OneSignalService",
+                  ) ||
+                  // RONDA 31 (stream A, Block L — Chat Íntimo no
+                  // cargaba desde /faq): estos 4 módulos los
+                  // comparten el árbol del chat y ProfileSingle
+                  // (grupo pages-large, prioridad 25 > pages-chat
+                  // 24), así que Rolldown los asignaba a pages-large
+                  // y `pages-chat` importaba ESTÁTICAMENTE el chunk
+                  // entero (2,5 MB, gzip 642 kB) solo para 4
+                  // símbolos — decodificados del build real:
+                  // GalleryPrivacyService (unlockGallery/getCMPCost),
+                  // ConsentVerificationService (getVerification/
+                  // startMonitoring), PhotoAccessRequestButton y
+                  // FriendRequestButton (props profileId/profileName/
+                  // viewerId). La carga en frío del chat era ~666 kB
+                  // gzip + parseo de 2,59 MB de JS y cruzaba el tope
+                  // de 6 s dos veces seguidas (apertura + Reintentar,
+                  // test dirigido 2026-11-28 13:42–13:54 CST). Con
+                  // prioridad 26 viven en shared-core (dependencia
+                  // estática del entry, ya en caché al abrir el
+                  // dock) y pages-chat vuelve a ser solo su chunk
+                  // (89,70 kB, gzip 24 kB). Sus dependencias ya
+                  // estaban en shared-core (supabase, logger,
+                  // friends, anonymous, app-config, demo-wallet,
+                  // TokenService, WelcomeTokensService): no arrastran
+                  // nada pesado. Los botones los importa
+                  // ProfileSingle.tsx:136-137; los servicios llegan
+                  // vía PrivateGallery / useConsentVerification.
+                  id.includes(
+                    "src/components/profiles/shared/FriendRequestButton",
+                  ) ||
+                  id.includes(
+                    "src/components/profiles/shared/PhotoAccessRequestButton",
+                  ) ||
+                  id.includes(
+                    "src/services/social/social/GalleryPrivacyService",
+                  ) ||
+                  id.includes(
+                    "src/services/analytics/analytics/ai/ConsentVerificationService",
                   ),
                 priority: 26,
               },

@@ -45,12 +45,28 @@ export function openIntimateChat(): void {
  * del evento ni del boundary: es chunk frío + espera sin cota.
  *
  * El arreglo (las tres piezas van juntas):
- * 1. Esta función acota la espera a 6 s: si el chunk no llega, el
+ * 1. Esta función acota la espera a 15 s: si el chunk no llega, el
  *    error sube al boundary del dock / de /chat-intimo, que ofrece
  *    "Reintentar" (para entonces la descarga en segundo plano suele
  *    haber terminado y resuelve al instante) y "Abrir en página
  *    completa" (/chat-intimo, mismo chunk ya caliente). El spinner ya
- *    no puede pasar de ~6 s.
+ *    no puede pasar de ~15 s.
+ *    RONDA 31: el tope era 6 s y el test dirigido 2026-11-28
+ *    13:42–13:54 CST lo cruzó dos veces seguidas (apertura +
+ *    Reintentar, mismo error). Medido en el build real, la carga en
+ *    frío del chat NO es solo `pages-chat` (89,70 kB, gzip 24 kB):
+ *    importa estáticamente `pages-large` (2,5 MB, gzip 642 kB) por
+ *    4 módulos compartidos con ProfileSingle — ~666 kB gzip +
+ *    parseo de 2,59 MB de JS, que en el teléfono supera los 6 s (y
+ *    el reintento re-corre la MISMA descarga en vuelo con otra
+ *    carrera de 6 s, así que falla igual). La ronda 31 mueve esos 4
+ *    módulos a `shared-core` (vite.config.ts) — y Chat.tsx +
+ *    PrivateGallery.tsx importan sus servicios por ruta directa,
+ *    sin el barril `@/services/social` (que retenía otros 12
+ *    módulos con efecto lateral en pages-large) — y sube el tope
+ *    a 15 s, el mismo de los ImperativeLazyRoute de /feed, /profiles y
+ *    /ai-help: un chunk lento-pero-sano ya no muestra el error, y
+ *    un fallo genuino sigue rechazando (el panel no se esconde).
  * 2. MainLayout precarga el chunk AL MONTAR, no a los 2 s ni en idle:
  *    en cuanto entra a cualquier página, la descarga ya corre y el
  *    dock la encuentra caliente.
@@ -58,7 +74,7 @@ export function openIntimateChat(): void {
  *    rechazo y alargaba el stall; el reintento es el botón del
  *    boundary, que recrea el lazy (ver ChatIntimo / ChatDock).
  */
-export const CHAT_LOAD_TIMEOUT_MS = 6000;
+export const CHAT_LOAD_TIMEOUT_MS = 15000;
 
 type ChatModule = {
   default: ComponentType<{ embedded?: boolean }>;

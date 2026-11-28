@@ -74,7 +74,7 @@ import { EmojiPicker } from "@/components/chat/EmojiPicker";
 import { ChatFileUpload } from "@/components/chat/ChatFileUpload";
 import { VoiceRecorder } from "@/components/chat/VoiceRecorder";
 import { useRealtimeChat } from "@/features/chat/useRealtimeChat";
-import { matchService } from "@/services/social";
+import { matchService } from "@/services/social/social/MatchService";
 import { tokenService } from "@/services/payments/TokenService";
 import { recordGalleryCommission } from "@/services/payments/galleryCommission";
 import { supabase } from "@/integrations/supabase/client";

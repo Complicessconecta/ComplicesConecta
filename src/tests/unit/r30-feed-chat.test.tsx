@@ -58,12 +58,14 @@
  *   de 6 s + vigilante de 8 s + boundary + Reintentar que recrea el
  *   lazy; ImperativeLazyRoute no añadiría nada.
  * Este archivo fija ese comportamiento existente (sin afirmar un fix):
- * (5) un chunk lento-pero-sano a 7 s rechaza por el timeout de 6 s;
- * (6) un chunk a 5 s resuelve dentro del tope; (7) el timeout sigue
- * en 6 s en esta ronda; (8) FAQ no tiene loader propio y el panel es
- * el dock de MainLayout, con su copia exacta y sus dos caminos de
- * timeout; (9) el "Cargando..." reportado es el PageLoader, no el
- * loader interno de Feed.
+ * (5) un chunk lento-pero-sano a 7 s resuelve dentro del tope de
+ * 15 s (RONDA 31: el tope subió de 6 s a 15 s — ver r31-chat-intimo;
+ * antes de la ronda 31 este test afirmaba que rechazaba);
+ * (6) un chunk a 5 s resuelve dentro del tope; (7) el timeout es
+ * 15000; (8) FAQ no tiene loader propio y el panel es el dock de
+ * MainLayout, con su copia exacta y sus dos caminos de timeout;
+ * (9) el "Cargando..." reportado es el PageLoader, no el loader
+ * interno de Feed.
  *
  * Discriminación: los tests de cableado L1 (4) fallan en el árbol sin
  * el fix (App.tsx todavía tiene el `lazy` pelado de Feed) y pasan
@@ -71,8 +73,9 @@
  * ImperativeLazyRoute con importadores controlados (resuelve /
  * cuelga / falla-una-vez). Los pins L2 (5–9) pasan antes y después
  * del fix de L1 — son pins del comportamiento existente, no de un
- * fix: si el timeout se subiera en una ronda futura, el test (5)
- * debería actualizarse a la nueva puerta y el (7) al nuevo valor.
+ * fix. La subida del timeout prevista aquí la hizo la ronda 31
+ * (r31-chat-intimo): el test (5) ahora afirma que el chunk a 7 s
+ * resuelve y el (7) fija 15000.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -192,11 +195,15 @@ describe("R30-L1: cableado de /feed en App.tsx", () => {
 });
 
 describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fix)", () => {
-  it("un chunk lento-pero-sano a 7 s rechaza: el timeout de 6 s es la puerta que decide", async () => {
-    // Fija DÓNDE está la puerta, no que el usuario la cruzara: sin
-    // tiempos de red del test dirigido no se puede afirmar que la
-    // descarga tardara >6 s; solo que, si tardó entre 6 s y 15 s,
-    // este timeout es lo que mostró el panel.
+  it("un chunk lento-pero-sano a 7 s resuelve dentro del tope de 15 s (ronda 31: el tope subió de 6 s)", async () => {
+    // RONDA 31: antes de la subida, este test fijaba que el chunk a
+    // 7 s RECHAZABA por el timeout de 6 s. El test dirigido
+    // 2026-11-28 13:42–13:54 CST mostró que la carga en frío del
+    // chat (pages-chat + pages-large estático, ~666 kB gzip) cruza
+    // los 6 s en el teléfono, en la apertura y en el Reintentar;
+    // el tope es ahora 15 s (mismo que /feed, /profiles, /ai-help)
+    // y el chunk a 7 s resuelve. El rechazo más allá del tope se
+    // fija en r31-chat-intimo (chunk a 16 s).
     vi.useFakeTimers();
     vi.resetModules();
     vi.doMock(
@@ -208,9 +215,21 @@ describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fi
     );
     const { loadChatModule: loadSlow } = await import("@/lib/intimateChat");
     const pending = loadSlow();
-    const assertion = expect(pending).rejects.toThrow(/timeout/i);
-    await vi.advanceTimersByTimeAsync(CHAT_LOAD_TIMEOUT_MS);
-    await assertion;
+    let resolved: unknown;
+    let failure: unknown;
+    pending.then(
+      (mod) => {
+        resolved = mod;
+      },
+      (err) => {
+        failure = err;
+      },
+    );
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(failure).toBeUndefined();
+    expect(typeof (resolved as { default: unknown }).default).toBe(
+      "function",
+    );
     vi.useRealTimers();
     vi.resetModules();
     vi.doUnmock("@/pages/Chat");
@@ -236,8 +255,8 @@ describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fi
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("el timeout sigue en 6 s en esta ronda (sin subida por sospecha)", () => {
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(6000);
+  it("el timeout es 15 s desde la ronda 31 (era 6 s; lo subió la evidencia viva)", () => {
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
   });
 
   it("FAQ no tiene loader propio de chat: el panel es el dock de MainLayout", () => {

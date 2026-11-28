@@ -244,7 +244,7 @@ const Terms: FC = () => {
             >
               <CardHeader>
                 <CardTitle className="text-white">
-                  9. Modelo de Moderación Voluntaria
+                  8. Modelo de Moderación Voluntaria
                 </CardTitle>
                 <Badge className="mt-2 w-fit bg-amber-400/20 border-amber-300/40 text-amber-200">
                   Nuevo · BETA — texto interno sin revisión legal
@@ -340,7 +340,7 @@ const Terms: FC = () => {
             <Card className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle className="text-white">
-                  10. Versión Beta y Cambios
+                  9. Versión Beta y Cambios
                 </CardTitle>
                 <Badge className="mt-2 w-fit bg-amber-400/20 border-amber-300/40 text-amber-200">
                   Nuevo · BETA — texto interno sin revisión legal
@@ -374,7 +374,7 @@ const Terms: FC = () => {
             {/* Contacto */}
             <Card className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl">
               <CardHeader>
-                <CardTitle className="text-white">11. Contacto</CardTitle>
+                <CardTitle className="text-white">10. Contacto</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-white/80">

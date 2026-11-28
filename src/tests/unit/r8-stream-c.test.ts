@@ -12,6 +12,12 @@
  * Punto 5: el dock pagaba en frío la descarga del chunk `pages-chat`
  * sin cota de espera. `loadChatModule` ahora rechaza a los 6 s para
  * que el boundary ofrezca Reintentar / página completa.
+ * RONDA 31: el tope subió de 6 s a 15 s (misma puerta que /feed,
+ * /profiles y /ai-help) — el test dirigido 2026-11-28 13:42–13:54 CST
+ * mostró que la carga en frío (pages-chat + pages-large estático,
+ * ~666 kB gzip) cruzaba los 6 s en la apertura y en el Reintentar;
+ * la ronda 31 además quitó el pages-large estático (carga en frío
+ * 666 kB → 24 kB gzip). El test de abajo fija el nuevo valor.
  *
  * Punto 10: los action_url de logro/conexión apuntaban a rutas que no
  * existen (/achievements, /connections) y el clic aterrizaba en 404.
@@ -194,9 +200,14 @@ describe("punto 11: gate de perfil privado para no-amigos", () => {
 });
 
 describe("punto 5: carga del Chat Íntimo acotada", () => {
-  it("el timeout (6 s) está por debajo de los 8 s del test de verificación", () => {
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(6000);
-    expect(CHAT_LOAD_TIMEOUT_MS).toBeLessThan(8000);
+  it("el timeout es 15 s desde la ronda 31 (era 6 s; mismo tope que /feed, /profiles y /ai-help)", () => {
+    // RONDA 31: el tope subió de 6 s a 15 s con evidencia viva (test
+    // dirigido 2026-11-28: la carga en frío cruzaba los 6 s en la
+    // apertura y en el Reintentar). La cota por debajo de 8 s del
+    // test de verificación original ya no aplica: la puerta es 15 s
+    // y el rechazo más allá del tope se fija en r31-chat-intimo
+    // (chunk a 16 s).
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
   });
 
   it("un chunk que nunca resuelve rechaza en vez de dejar el spinner eterno", async () => {

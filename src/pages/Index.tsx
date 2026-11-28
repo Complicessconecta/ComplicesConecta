@@ -81,8 +81,12 @@ const Index = () => {
         userId: user?.id,
         accountType,
       });
+      // RONDA 29 (integración, bloque F): replace — el push a "/"
+      // dejaba una entrada-trampa en el historial y el Back volvía
+      // a "/" para rebotar al perfil sin cambio visible.
       navigate(
         accountType === "couple" ? "/profile-couple" : "/profile-single",
+        { replace: true },
       );
     }
   }, [authLoading, isAuthenticated, profile, user, navigate]);

@@ -599,13 +599,17 @@ const BackButton: React.FC = () => {
       return;
     }
     // Sin historial previo: al perfil en demo, al inicio en real.
+    // RONDA 29 (integración, bloque F): replace en ambos fallbacks —
+    // el push dejaba una entrada-trampa y el Back rebotaba sin cambio
+    // visible (mismo mecanismo que el home del dock).
     if (typeof isDemo === "function" ? isDemo() : Boolean(isDemo)) {
       navigate(
         getProfileType() === "couple" ? "/profile-couple" : "/profile-single",
+        { replace: true },
       );
       return;
     }
-    navigate("/");
+    navigate("/", { replace: true });
   };
 
   return (

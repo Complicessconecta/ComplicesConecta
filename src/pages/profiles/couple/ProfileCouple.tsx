@@ -687,16 +687,12 @@ function ProfileCouple() {
     void loadCoupleDetails();
   }, [profile?.id, isDemoMode]);
   const [_isClaimingTokens, _setIsClaimingTokens] = useState(false);
-  const displayAccountLabel =
-    profile?.username || profile?.couple_name || "Cuenta";
-
-  // Ronda 9 (stream A, Cuenta/DEMO): la etiqueta del chip es
-  // CONSTANTE — "DEMO" en demo o el nombre de la cuenta en sesión
-  // real. Antes dependía del hover (`accountChipHovered`: "Cuenta"
-  // al pasar el cursor) y en táctil el hover se quedaba pegado al
-  // abrir el menú, así que la etiqueta cambiaba según el estado del
-  // menú y la ruta (mismo defecto que en el perfil single).
-  const accountChipLabel = isDemoMode ? "DEMO" : displayAccountLabel;
+  // RONDA 29 (bloque D): el botón del menú de cuenta decía "DEMO" en
+  // demo — una marca redundante (la única marca que queda es la barra
+  // del encabezado en ProfileLayout). El botón ABRE el menú de cuenta
+  // ("Ver Mi Perfil" / "Cerrar Sesión"), así que dice lo que hace:
+  // "Cuenta", en demo y en real. Antes era `accountChipLabel` ("DEMO"
+  // en demo o el nombre de la cuenta en real, ronda 9).
 
   // Nacionalidad: `country_code` (migración 20261124050000) → columna
   // `country` (texto, ya existe) → local del registro → datos demo.
@@ -741,8 +737,10 @@ function ProfileCouple() {
 
   // Ronda 8 (punto 14): el temporizador que alternaba la etiqueta del
   // chip (Cuenta ↔ DEMO/nombre) cada 4-6 s SIN interacción del usuario
-  // se eliminó (mismo defecto que en el perfil single): la etiqueta
-  // ahora es determinista ("Cuenta" solo al pasar el cursor).
+  // se eliminó (mismo defecto que en el perfil single). Ronda 29
+  // (bloque D): la etiqueta ya no es "DEMO"/nombre — el botón del menú
+  // de cuenta dice siempre "Cuenta" (la única marca demo que queda es
+  // la barra del encabezado en ProfileLayout).
   const [_showDisputeWarning, _setShowDisputeWarning] = useState(false);
 
   const { authenticate, isBiometricAvailable, isBiometricEnabled, hasPin } =
@@ -1673,7 +1671,7 @@ function ProfileCouple() {
                   e.stopPropagation();
                   navigate("/edit-profile-couple");
                 }}
-                className="hover:bg-slate-900/10 dark:hover:bg-white/20 p-2 transition-all duration-300 hover:scale-105"
+                className="bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/10 dark:hover:bg-white/20 p-2 transition-all duration-300 hover:scale-105"
               >
                 <Settings className="h-4 w-4 text-slate-700 dark:text-white" />
               </Button>
@@ -1683,7 +1681,7 @@ function ProfileCouple() {
                   e.stopPropagation();
                   navigate("/tokens");
                 }}
-                className="hover:bg-slate-900/10 dark:hover:bg-white/20 p-2 transition-all duration-300 hover:scale-105"
+                className="bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/10 dark:hover:bg-white/20 p-2 transition-all duration-300 hover:scale-105"
               >
                 <Crown className="h-4 w-4 text-slate-700 dark:text-white" />
               </Button>
@@ -1778,7 +1776,7 @@ function ProfileCouple() {
                           <DropdownMenuTrigger asChild>
                             <Button className="bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-4 py-2 rounded-full shadow-lg shadow-purple-500/30">
                               <span className="flex items-center gap-2">
-                                {accountChipLabel}
+                                Cuenta
                               </span>
                             </Button>
                           </DropdownMenuTrigger>
@@ -1806,7 +1804,7 @@ function ProfileCouple() {
                             className="min-w-[180px] bg-white text-slate-900 border-slate-200 shadow-xl dark:bg-slate-900 dark:text-white dark:border-white/15"
                           >
                             <DropdownMenuLabel className="text-slate-900 dark:text-white">
-                              {accountChipLabel}
+                              Cuenta
                             </DropdownMenuLabel>
                             <DropdownMenuItem
                               className="hover:bg-slate-100 focus:bg-slate-100 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:focus:text-white cursor-pointer"
@@ -2295,11 +2293,8 @@ function ProfileCouple() {
                     <h3 className="text-lg font-semibold">
                       Blockchain & NFTs de Pareja
                     </h3>
-                    {isDemoMode && (
-                      <Badge className="bg-yellow-500/15 text-yellow-800 border-yellow-500/50 dark:bg-yellow-500/20 dark:text-yellow-300 dark:border-yellow-400/30 text-xs">
-                        DEMO
-                      </Badge>
-                    )}
+                    {/* RONDA 29 (bloque D): sin badge DEMO — la única
+                        marca que queda es la barra del encabezado. */}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -2379,10 +2374,7 @@ function ProfileCouple() {
             )}
 
             {/* Sobre nosotros - modelo del video (un bloque por miembro) */}
-            <CoupleAboutSection
-              members={aboutMembers}
-              isDemoMode={isDemoMode}
-            />
+            <CoupleAboutSection members={aboutMembers} />
 
             {/* Preferencias por miembro */}
             <CouplePreferencesSection members={preferenceMembers} />

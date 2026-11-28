@@ -24,7 +24,6 @@ export const mainNavItems = [
 export const premiumItems = [
   { title: "Premium", url: "/premium", icon: Crown },
   { title: "Tokens", url: "/tokens", icon: BarChart3 },
-  { title: "Inversores", url: "/investors", icon: BarChart3 },
 ];
 
 export const settingsItems = [

@@ -33,6 +33,14 @@
  * en pestaña fresca, luego Single — ver reporte) cuando el toast no
  * aparece, con el saldo correcto, y que nunca duplica un toast que
  * sí se mostró.
+ *
+ * RONDA 29 (migración de este archivo a la semántica nueva): el
+ * banner ya no lee el token del toast (`cc_demo_welcome_toast_pending_v1`)
+ * sino el REGISTRO DEL AVISO (`cc_demo_welcome_notice_v1`), y recibe
+ * `accountType` obligatorio. Consumir el token del toast ya no
+ * suprime el banner — lo suprime que el toast se haya RENDERIZADO
+ * (sonda en el DOM). El candado exactamente-una-vez es la marca de
+ * visto (`cc_demo_welcome_notice_seen_v1`), no el consumo del token.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
@@ -69,12 +77,13 @@ import { act, render, screen, fireEvent } from "@testing-library/react";
 import { WelcomeCreditBanner } from "@/components/wallet/WelcomeCreditBanner";
 import { DemoWallet } from "@/components/wallet/DemoWallet";
 import {
-  DEMO_WELCOME_TOAST_FRESHNESS_MS,
-  DEMO_WELCOME_TOAST_PENDING_KEY,
+  DEMO_WELCOME_NOTICE_FRESHNESS_MS,
+  DEMO_WELCOME_NOTICE_KEY,
   clearPendingWelcomeToast,
+  isWelcomeNoticeSeen,
   notifyDemoWelcomeCredit,
   peekPendingWelcomeToast,
-  takePendingWelcomeToast,
+  peekWelcomeNotice,
   takePendingDemoWelcomeCredit,
   type DemoWelcomeCreditEventDetail,
 } from "@/lib/demo-wallet";
@@ -96,11 +105,13 @@ function bannerTitle() {
 }
 
 function writeStaleMark() {
+  // RONDA 29: el banner ya no lee el token del toast sino el
+  // REGISTRO DEL AVISO — la marca caduca es ese registro.
   window.localStorage.setItem(
-    DEMO_WELCOME_TOAST_PENDING_KEY,
+    DEMO_WELCOME_NOTICE_KEY,
     JSON.stringify({
       ...CREDIT,
-      claimedAt: Date.now() - DEMO_WELCOME_TOAST_FRESHNESS_MS - 1000,
+      claimedAt: Date.now() - DEMO_WELCOME_NOTICE_FRESHNESS_MS - 1000,
     }),
   );
 }
@@ -128,7 +139,7 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
 
   it("marca presente al montar → banner visible tras 8 s, con el saldo, y la marca queda consumida", () => {
     notifyDemoWelcomeCredit(CREDIT);
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
 
     expect(bannerTitle()).toBeNull();
     advance(4000);
@@ -141,7 +152,7 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
       screen.getByText("Tu saldo ahora es de 1300 CMPX."),
     ).not.toBeNull();
     // Consumida al mostrar: nadie más puede mostrar el aviso.
-    expect(peekPendingWelcomeToast()).toBeNull();
+    expect(isWelcomeNoticeSeen("single")).toBe(true);
     expect(
       consoleInfoSpy.mock.calls.some(
         (call) =>
@@ -151,27 +162,33 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
     ).toBe(true);
   });
 
-  it("toast mostrado primero (marca consumida antes del chequeo) → sin banner", () => {
+  it("toast renderizado en el DOM (sonda a los 5 s) → sin banner", () => {
     notifyDemoWelcomeCredit(CREDIT);
-    render(<WelcomeCreditBanner />);
-
-    // Simula el primer intento o la segunda oportunidad: el toast
-    // se mostró y consumió la marca antes de la ventana del banner.
-    expect(takePendingWelcomeToast()).not.toBeNull();
+    // Simula el toast de Radix ya renderizado en el DOM: la sonda
+    // del banner (5 s) lo ve y marca el aviso como visto. Bajo r29,
+    // consumir el token del toast YA NO suprime el banner — lo que lo
+    // suprime es que el toast se haya RENDERIZADO.
+    render(<div aria-hidden="true">🎁 +50 CMPX de bienvenida</div>);
+    render(<WelcomeCreditBanner accountType="single" />);
 
     advance(8000);
-    expect(bannerTitle()).toBeNull();
+    // La línea de saldo es solo del banner: el título lo tiene
+    // también el nodo del toast simulado y no distingue.
+    expect(
+      screen.queryByText("Tu saldo ahora es de 1300 CMPX."),
+    ).toBeNull();
+    expect(isWelcomeNoticeSeen("single")).toBe(true);
   });
 
   it("descartar con «Entendido» cierra el banner y no reaparece al remontar", () => {
     notifyDemoWelcomeCredit(CREDIT);
-    const first = render(<WelcomeCreditBanner />);
+    const first = render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).not.toBeNull();
 
     fireEvent.click(screen.getByText("Entendido"));
     expect(bannerTitle()).toBeNull();
-    expect(peekPendingWelcomeToast()).toBeNull();
+    expect(isWelcomeNoticeSeen("single")).toBe(true);
     expect(
       consoleInfoSpy.mock.calls.some(
         (call) =>
@@ -181,14 +198,14 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
     ).toBe(true);
 
     first.unmount();
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).toBeNull();
   });
 
   it("descartar con la X cierra el banner", () => {
     notifyDemoWelcomeCredit(CREDIT);
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).not.toBeNull();
 
@@ -197,25 +214,25 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
   });
 
   it("reentrada (sin marca) → sin banner", () => {
-    expect(peekPendingWelcomeToast()).toBeNull();
-    render(<WelcomeCreditBanner />);
+    expect(peekWelcomeNotice()).toBeNull();
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).toBeNull();
   });
 
   it("marca caduca (>60 s) → sin banner y la marca se borra en silencio", () => {
     writeStaleMark();
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).toBeNull();
-    expect(window.localStorage.getItem(DEMO_WELCOME_TOAST_PENDING_KEY)).toBeNull();
+    expect(window.localStorage.getItem(DEMO_WELCOME_NOTICE_KEY)).toBeNull();
   });
 
   it("marca más vieja que la ventana al montar (20 s) → banner inmediato", () => {
     notifyDemoWelcomeCredit(CREDIT);
     // 20 s después: la ventana del toast (8 s) ya pasó.
     advance(20000);
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(1);
     expect(bannerTitle()).not.toBeNull();
     expect(
@@ -224,7 +241,7 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
   });
 
   it("crédito con el perfil ya montado (evento en vivo) → banner 8 s después del evento", () => {
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).toBeNull();
 
@@ -239,12 +256,12 @@ describe("r28 — banner persistente del crédito +50 CMPX", () => {
 
   it("banner visible una sola vez: tras mostrarse, remontar no lo repite", () => {
     notifyDemoWelcomeCredit(CREDIT);
-    const first = render(<WelcomeCreditBanner />);
+    const first = render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     expect(bannerTitle()).not.toBeNull();
 
     first.unmount();
-    render(<WelcomeCreditBanner />);
+    render(<WelcomeCreditBanner accountType="single" />);
     advance(8000);
     // La marca se consumió al mostrar: el segundo montaje no tiene nada.
     expect(bannerTitle()).toBeNull();

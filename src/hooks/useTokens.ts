@@ -652,7 +652,7 @@ export const useTokens = () => {
   };
 
   const getStakingMessage = () => {
-    return "El staking te permite bloquear tus tokens por un período determinado y recibir recompensas. Durante la fase Beta, puedes hacer staking de tokens CMPX y GTK con un APY del 15-35% según la duración del staking.";
+    return "El staking llegará próximamente: hoy no hay ningún rendimiento vigente. Cuando se active, podrás bloquear tus tokens CMPX y GTK por un período determinado.";
   };
 
   const refreshTokens = () => {

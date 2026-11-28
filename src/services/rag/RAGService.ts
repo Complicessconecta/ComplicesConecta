@@ -169,7 +169,7 @@ class RAGService {
           CómplicesConecta utiliza dos tokens principales: CMPX y GTK.
           CMPX es el token de utilidad principal para staking y rewards.
           GTK (Gentlemen Token Key) es un token premium con beneficios exclusivos.
-          El staking genera rewards basados en APY variable según las condiciones del mercado.
+          El staking llegará próximamente: hoy no hay ningún rendimiento vigente.
           Los tokens pueden ser transferidos, staked o usados para acceder a características premium.
         `,
         source: "TOKEN_SYSTEM_SPEC.md",

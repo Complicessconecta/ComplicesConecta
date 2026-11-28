@@ -265,6 +265,13 @@ export const PinSettings: React.FC = () => {
             <div className="flex gap-2 justify-end pt-2">
               <Button
                 variant="ghost"
+                // RONDA 29 (bloque C): la variante ghost no fija color
+                // de texto: heredaba el blanco del tema oscuro sobre
+                // esta tarjeta CLARA (bg-gray-50 en ambos temas) y
+                // "Cancelar" era ilegible. Texto oscuro explícito en
+                // ambos temas (también en hover, donde ghost pone
+                // `hover:text-foreground`, blanco en oscuro).
+                className="text-gray-700 hover:text-gray-900 hover:bg-gray-900/10 dark:text-gray-700 dark:hover:text-gray-900 dark:hover:bg-gray-900/10"
                 onClick={() => {
                   setIsSettingPin(false);
                   setNewPin("");

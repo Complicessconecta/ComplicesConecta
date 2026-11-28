@@ -335,7 +335,10 @@ describe("1b: los 3 puntos extra de contraste", () => {
 
   it("DemoWallet: tarjetas con gradiente opaco (no translúcido sobre claro)", () => {
     render(<DemoWallet userId="wallet-r15c" accountType="single" />);
-    const title = screen.getByText("Wallet Demo");
+    // Ronda 29 (bloque D): el título perdió la palabra "Demo"
+    // ("Wallet Demo" → "Wallet"); la tarjeta y su gradiente opaco
+    // siguen siendo los mismos.
+    const title = screen.getByText("Wallet");
     const card = title.closest(".bg-linear-to-br") as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(card!.className).toContain("from-purple-900 to-blue-900");

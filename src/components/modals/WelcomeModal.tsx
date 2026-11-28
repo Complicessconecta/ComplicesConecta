@@ -10,7 +10,7 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent } from "@/components/ui/cards/Card";
 import { Button } from "@/components/ui/buttons/Button";
-import { Badge } from "@/components/ui/badge";
+import { WelcomeSlideBadge } from "@/components/modals/WelcomeSlideBadge";
 import {
   X,
   Sparkles,
@@ -83,7 +83,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
       titleAccent2: "ComplicesConecta!",
       subtitle: "Tu nueva aventura comienza aquí",
       description:
-        "Descubre conexiones auténticas y experiencias únicas con personas que comparten tus intereses en la comunidad lifestyle más grande de México.",
+        "Descubre conexiones auténticas y experiencias únicas con personas que comparten tus intereses en la comunidad lifestyle más grande de México. Si prefieres probar primero, en Ingresar puedes explorar las versiones Demo (Single y Pareja) sin registrarte.",
       color: "text-primary",
       bgColor: "bg-primary/10",
     },
@@ -275,67 +275,12 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
                 y 8 se veían planos frente al 2, que además tiene el
                 pulso infinito del enlace FAQ. El círculo del icono queda
                 fuera del remonte (sus animaciones son infinitas). */}
+            {/* RONDA 29 (stream G): la píldora del badge vive en
+                WelcomeSlideBadge.tsx (extraída: el fix tocaba los 8
+                bloques condicionales). Ver ahí la causa raíz
+                (píldora negra y vacía en la diapositiva 3). */}
             <div key={currentStep}>
-              {currentStep === 1 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-yellow-500/30 to-yellow-600/30 text-yellow-300 border border-yellow-400/50 shadow-[0_0_20px_rgba(250,204,21,0.35)] backdrop-blur-sm animate-bounce text-sm font-semibold"
-                  >
-                    🎁 Recompensas
-                  </Badge>
-                </div>
-              )}
-              {currentStep === 2 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-accent/20 to-accent/30 text-accent border-accent/40 shadow-[0_0_20px_rgba(168,85,247,0.35)] backdrop-blur-sm animate-bounce text-sm font-semibold"
-                  >
-                    BETA EXCLUSIVA
-                  </Badge>
-                </div>
-              )}
-              {currentStep === 3 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-fuchsia-600/40 to-purple-600/40 text-white border border-white/30 shadow-[0_0_25px_rgba(168,85,247,0.35)] ring-1 ring-purple-400/30 backdrop-blur-sm animate-pulse"
-                  >
-                    ⚡ PREMIUM GRATIS
-                  </Badge>
-                </div>
-              )}
-              {currentStep === 4 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-blue-500/20 to-blue-600/20 text-blue-300 border border-blue-400/50 shadow-[0_0_20px_rgba(59,130,246,0.35)] backdrop-blur-sm animate-bounce text-sm font-semibold"
-                  >
-                    🌍 WORLD ID PRÓXIMAMENTE
-                  </Badge>
-                </div>
-              )}
-              {currentStep === 6 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-blue-400/20 to-blue-500/20 text-blue-300 border border-blue-400/50 shadow-[0_0_20px_rgba(96,165,250,0.35)] backdrop-blur-sm animate-bounce text-sm font-semibold"
-                  >
-                    🛡️ MODERACIÓN SEGURA
-                  </Badge>
-                </div>
-              )}
-              {currentStep === 7 && (
-                <div className="mb-4">
-                  <Badge
-                    variant="secondary"
-                    className="px-4 py-2 rounded-full bg-linear-to-r from-yellow-500/30 to-orange-500/30 text-yellow-300 border border-yellow-400/50 shadow-[0_0_20px_rgba(250,204,21,0.35)] backdrop-blur-sm animate-bounce text-sm font-semibold"
-                  >
-                    🎯 EXPLORA TODO
-                  </Badge>
-                </div>
-              )}
+              <WelcomeSlideBadge step={currentStep} />
 
               {/* Content */}
               <div className="space-y-4 animate-slide-up">

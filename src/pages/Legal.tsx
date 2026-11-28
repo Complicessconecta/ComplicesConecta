@@ -226,7 +226,7 @@ const Legal: FC = () => {
       details: [
         "Mint individual gratis o 100 CMPX; de pareja 1000 GTK",
         "Venta secundaria con 5% de fee de aplicación",
-        "Staking de NFTs: 15-35% APY en CMPX",
+        "Staking de NFTs: próximamente",
         "Revocación en 72h (derecho al olvido, Ley Olimpia)",
         "Metadata en IPFS (Pinata)",
       ],

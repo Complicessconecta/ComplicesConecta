@@ -68,7 +68,7 @@ const Support = () => {
       questions: [
         {
           q: "¿Qué son los tokens CMPX/GTK?",
-          a: "CMPX son tokens internos para consumo (suministro ilimitado) que puedes usar para funciones premium, regalos virtuales y eventos VIP. GTK son tokens blockchain (suministro limitado) para staking e inversión, con roadmap hacia blockchain en Q2-Q4 2026.",
+          a: "CMPX son tokens internos para consumo (suministro ilimitado) que puedes usar para funciones premium, regalos virtuales y eventos VIP. GTK son tokens blockchain (suministro limitado) para staking, con roadmap hacia blockchain en Q2-Q4 2026.",
         },
         {
           q: "¿Cómo puedo ganar tokens?",

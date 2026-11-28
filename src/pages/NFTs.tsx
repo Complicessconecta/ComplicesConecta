@@ -186,7 +186,7 @@ const NFTs: FC = () => {
     {
       title: "Staking",
       icon: "📈",
-      description: "10% APY en tokens CMPX",
+      description: "Staking próximamente",
     },
     {
       title: "Parejas",
@@ -234,7 +234,7 @@ const NFTs: FC = () => {
             <p className="text-xl text-white/80 max-w-3xl mx-auto mb-8">
               Convierte tus galerías en NFTs únicos y verificables en
               blockchain. Propiedad digital auténtica con verificación de
-              consentimiento y staking del 15-35% APY.
+              consentimiento y staking próximamente.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3 mb-8">
@@ -248,7 +248,7 @@ const NFTs: FC = () => {
               </Badge>
               <Badge className="bg-linear-to-r from-purple-500/20 to-fuchsia-500/20 text-purple-300 border-purple-400/30 px-4 py-2 text-base">
                 <TrendingUp className="h-4 w-4 mr-2" />
-                10% APY Staking
+                Staking · Próximamente
               </Badge>
             </div>
 
@@ -596,7 +596,7 @@ const NFTs: FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <TrendingUp className="h-4 w-4" />
-                    <span>10% APY Staking</span>
+                    <span>Staking · Próximamente</span>
                   </div>
                 </div>
               </CardContent>

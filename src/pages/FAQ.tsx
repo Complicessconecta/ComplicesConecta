@@ -323,8 +323,13 @@ Fecha: ${new Date().toLocaleString()}
     <div
       className={`min-h-dvh relative overflow-x-hidden ${isActive ? "page-active" : ""}`}
     >
-      {/* Advanced Animated Background */}
-      <div className="fixed inset-0 z-0">
+      {/* Advanced Animated Background — pointer-events-none (RONDA 29,
+          bloque E): este fondo `fixed inset-0` cubría toda la ventana y
+          se comía los clics de la píldora "Abrir Chat" de MainLayout
+          (en flujo al final del contenido, sin posicionar: el fondo
+          posicionado pintaba por encima y el clic no llegaba al botón).
+          Es pura decoración (aria-hidden), así que no intercepta nada. */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
         {/* Base Gradient */}
         <div className="absolute inset-0 bg-linear-to-br from-background via-muted/30 to-secondary/20"></div>
 

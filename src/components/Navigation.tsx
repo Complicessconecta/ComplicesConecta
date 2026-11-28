@@ -25,11 +25,28 @@ export const Navigation = ({ className }: NavigationProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { features } = useFeatures();
-  const { signOut, getProfileType, isDemoMode } = useAuth();
+  const { signOut, getProfileType, isDemoMode, isAuthenticated } = useAuth();
 
   const profileType = getProfileType();
 
   const demoActive = typeof isDemoMode === "function" ? isDemoMode() : false;
+
+  // RONDA 29 (stream F): "Inicio" con sesión va a /feed, no a "/".
+  // "/" monta Index y su efecto redirige de inmediato al perfil propio
+  // cuando hay sesión (Index.tsx:77-90: isAuthenticated() && profile
+  // → navigate a /profile-single | /profile-couple), así que tocar la
+  // casa del dock volvía al mismo perfil: dos entradas de historial
+  // ("/" + perfil) y ningún cambio visible — se leía como un botón
+  // deshabilitado. El botón nunca tuvo `disabled` (no existe ese
+  // atributo en este archivo); lo roto era el destino, no el estado.
+  // Sin sesión se conserva "/" (landing pública). /feed es el "inicio"
+  // del usuario logueado y es demo-seguro (posts demo inmediatos,
+  // Feed.tsx:59).
+  const sessionActive =
+    (typeof isAuthenticated === "function"
+      ? isAuthenticated()
+      : Boolean(isAuthenticated)) || demoActive;
+  const homePath = sessionActive ? "/feed" : "/";
 
   // RONDA 16 (stream B, bloqueador 2 — dock Config lento): el chunk
   // de /settings se descargaba EN FRÍO al tocar Config (nada lo
@@ -66,7 +83,7 @@ export const Navigation = ({ className }: NavigationProps) => {
 
   const navItems = features.requests
     ? [
-        { id: "feed", icon: Home, label: "Inicio", path: "/" },
+        { id: "feed", icon: Home, label: "Inicio", path: homePath },
         { id: "discover", icon: Search, label: "Descubrir", path: "/discover" },
         ...(demoActive
           ? [
@@ -97,7 +114,7 @@ export const Navigation = ({ className }: NavigationProps) => {
         },
       ]
     : [
-        { id: "feed", icon: Home, label: "Inicio", path: "/" },
+        { id: "feed", icon: Home, label: "Inicio", path: homePath },
         { id: "discover", icon: Search, label: "Descubrir", path: "/discover" },
         ...(demoActive
           ? [

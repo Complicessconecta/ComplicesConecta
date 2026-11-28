@@ -132,6 +132,13 @@ export function notifyDemoWelcomeCredit(
   // solo llama aquí en ese caso), nunca en reentrada (crédito ya
   // reclamado) ni para anonymous (sin billetera hasta verificar).
   writePendingWelcomeToast(detail);
+  // Ronda 29: ADEMÁS queda el registro del aviso
+  // (`cc_demo_welcome_notice_v1`, ver arriba), la garantía primaria
+  // del banner. Es una marca DISTINTA del token del toast: los
+  // intentos de toast consumen SU token al llamar a `toast()` y
+  // nunca tocan este registro, así que un toast invisible ya no
+  // puede devorar el aviso (ronda 28: ni toast ni banner).
+  writeWelcomeNotice(detail);
   // Ronda 28, bloque B: diagnóstico del pipeline del toast.
   // `console.info` directo (no el `logger` del repo): ese logger
   // solo imprime en DEV (src/lib/logger/logger.ts:39) y estos
@@ -186,6 +193,139 @@ export const DEMO_WELCOME_TOAST_PENDING_KEY =
 
 /** Ventana en la que la marca sigue siendo un crédito "recién reclamado". */
 export const DEMO_WELCOME_TOAST_FRESHNESS_MS = 60_000;
+
+/**
+ * Ronda 29 — registro del aviso de bienvenida (la GARANTÍA PRIMARIA
+ * de entrega del crédito +50 CMPX). Es una marca DISTINTA del token
+ * de intento del toast (`cc_demo_welcome_toast_pending_v1`) y el
+ * toast NUNCA la toca: ese era el fallo de la ronda 28 — el intento
+ * de toast consumía la única marca al LLAMAR a `toast()` (4 s) y el
+ * banner, que la leía a los 8 s, ya no encontraba nada, aunque el
+ * toast no se hubiera renderizado nunca (test dirigido PR #90: ni
+ * toast ni banner en ninguna sesión, saldos correctos).
+ *
+ * Máquina de estados (r29):
+ * - ESCRIBE: solo `notifyDemoWelcomeCredit` (el único punto por el
+ *   que pasa un crédito real, `credited === true`). Escribe el
+ *   registro del aviso Y el token del toast, a la vez.
+ * - LEE: solo `WelcomeCreditBanner` (vía `peekWelcomeNotice`).
+ * - CONSUME (marca de visto): solo el banner, cuando el aviso se
+ *   VE — el toast observado en el DOM, el banner mostrado, o el
+ *   usuario lo descarta. La marca de visto vive aparte
+ *   (`cc_demo_welcome_notice_seen_v1`, por tipo de cuenta) y es el
+ *   candado exactamente-una-vez: un remontaje, una reentrada o una
+ *   navegación posterior ya no muestran nada.
+ * - CADUCA: 60 s desde `claimedAt` (misma ventana que el token del
+ *   toast). Un crédito viejo nunca reaparece como aviso.
+ * - ANÓNIMO: nunca se escribe (sin billetera hasta verificar) y
+ *   DemoWallet ni siquiera monta el banner en su rama anónima.
+ */
+export const DEMO_WELCOME_NOTICE_KEY = "cc_demo_welcome_notice_v1";
+export const DEMO_WELCOME_NOTICE_SEEN_KEY = "cc_demo_welcome_notice_seen_v1";
+
+/** Ventana en la que el registro del aviso sigue siendo "recién reclamado". */
+export const DEMO_WELCOME_NOTICE_FRESHNESS_MS = 60_000;
+
+export interface DemoWelcomeNotice extends DemoWelcomeCreditEventDetail {
+  /** Date.now() en el momento del crédito. */
+  claimedAt: number;
+}
+
+function writeWelcomeNotice(detail: DemoWelcomeCreditEventDetail): void {
+  if (typeof window === "undefined") return;
+  try {
+    const notice: DemoWelcomeNotice = {
+      ...detail,
+      claimedAt: Date.now(),
+    };
+    window.localStorage.setItem(
+      DEMO_WELCOME_NOTICE_KEY,
+      JSON.stringify(notice),
+    );
+  } catch {
+    // localStorage no disponible: el banner no tiene registro que
+    // leer; el toast en memoria sigue siendo el primer intento.
+  }
+}
+
+function readRawWelcomeNotice(): string | null {
+  try {
+    return window.localStorage.getItem(DEMO_WELCOME_NOTICE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lee el registro del aviso SIN consumirlo. Devuelve null si no hay
+ * registro, está corrupto o caducó (el caduco se borra en silencio,
+ * nunca se muestra). El banner es el único lector.
+ */
+export function peekWelcomeNotice(): DemoWelcomeNotice | null {
+  if (typeof window === "undefined") return null;
+  const raw = readRawWelcomeNotice();
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    clearWelcomeNotice();
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    clearWelcomeNotice();
+    return null;
+  }
+  const p = parsed as Partial<DemoWelcomeNotice>;
+  if (
+    (p.accountType !== "single" && p.accountType !== "couple") ||
+    typeof p.amount !== "number" ||
+    (typeof p.balance !== "number" && p.balance !== null) ||
+    typeof p.claimedAt !== "number"
+  ) {
+    clearWelcomeNotice();
+    return null;
+  }
+  // Caducado (o con fecha futura, reloj movido): se borra sin mostrar.
+  if (
+    p.claimedAt > Date.now() ||
+    Date.now() - p.claimedAt > DEMO_WELCOME_NOTICE_FRESHNESS_MS
+  ) {
+    clearWelcomeNotice();
+    return null;
+  }
+  return p as DemoWelcomeNotice;
+}
+
+export function clearWelcomeNotice(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(DEMO_WELCOME_NOTICE_KEY);
+  } catch {
+    // Sin localStorage no hay nada que borrar.
+  }
+}
+
+/**
+ * ¿El aviso de este tipo de cuenta ya se VIO (toast observado en el
+ * DOM, banner mostrado, o descartado por el usuario)? Es el candado
+ * exactamente-una-vez del banner: una vez visto, ningún remontaje,
+ * reentrada o navegación lo vuelve a mostrar. Por tipo de cuenta,
+ * como el flag de reclamado: Single y Pareja son créditos distintos.
+ */
+export function isWelcomeNoticeSeen(accountType: DemoAccountType): boolean {
+  return (
+    typeof readDemoFlagMap(DEMO_WELCOME_NOTICE_SEEN_KEY)[accountType] ===
+    "number"
+  );
+}
+
+export function markWelcomeNoticeSeen(accountType: DemoAccountType): void {
+  writeDemoFlagMap(DEMO_WELCOME_NOTICE_SEEN_KEY, {
+    ...readDemoFlagMap(DEMO_WELCOME_NOTICE_SEEN_KEY),
+    [accountType]: Date.now(),
+  });
+}
 
 export interface DemoWelcomeToastPending extends DemoWelcomeCreditEventDetail {
   /** Date.now() en el momento del crédito. */

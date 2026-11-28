@@ -17,7 +17,20 @@ interface Message {
   timestamp: Date;
 }
 
-export const TokenAiChat: React.FC = () => {
+interface TokenAiChatProps {
+  /** Saldo CMPX real de la wallet que se muestra en esta página
+      (demo o real, la misma fuente que el panel superior). Si no
+      viene, el asistente NO inventa la cifra: dice que no puede
+      leerla. RONDA 29 (bloque B, punto 4). */
+  cmpxBalance?: number;
+  /** Saldo GTK real, misma fuente que el panel superior. */
+  gtkBalance?: number;
+}
+
+export const TokenAiChat: React.FC<TokenAiChatProps> = ({
+  cmpxBalance,
+  gtkBalance,
+}) => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -69,21 +82,37 @@ export const TokenAiChat: React.FC = () => {
   const generateAiResponse = (query: string): string => {
     const q = query.toLowerCase();
     if (q.includes("balance") || q.includes("tengo") || q.includes("saldo")) {
-      return "Actualmente tienes un balance combinado de CMPX y GTK. Puedes ver el desglose detallado en el panel superior de esta página.";
+      // RONDA 29 (bloque B, punto 4): la respuesta genérica ("balance
+      // combinado...") esquivaba la cifra. Ahora da la cifra REAL de
+      // la wallet que muestra esta página, o dice honestamente que no
+      // puede leerla — nunca una evasiva sin cifra.
+      if (
+        typeof cmpxBalance === "number" &&
+        Number.isFinite(cmpxBalance) &&
+        typeof gtkBalance === "number" &&
+        Number.isFinite(gtkBalance)
+      ) {
+        return `Tu saldo actual es ${cmpxBalance.toLocaleString("es-MX")} CMPX y ${gtkBalance.toLocaleString("es-MX")} GTK. Es el mismo balance que ves en el panel superior de esta página.`;
+      }
+      return "No puedo leer tu saldo desde este chat: revisa el panel superior de esta página, donde aparece tu balance actual de CMPX y GTK.";
     }
     if (q.includes("nft") || q.includes("colección")) {
       return "Tu colección de NFTs está limitada a 4 espacios en esta versión beta. Los NFTs son generados aleatoriamente y tienen diferentes rarezas: Común, Raro, Épico y Legendario.";
     }
     if (q.includes("staking") || q.includes("invertir")) {
-      // RONDA 28 (bloque O4): sin prometer APY — el staking llega con
-      // la blockchain (próximamente) y no hay ningún APY vigente.
-      return "El staking de GTK llegará próximamente, cuando se active la blockchain. Hoy no hay ningún rendimiento (APY) vigente: los niveles se anunciarán entonces.";
+      // RONDA 29 (bloque B, punto 2): la mención al rendimiento
+      // anualizado sale también de esta respuesta — en /tokens no
+      // queda ninguna cifra ni mención de rendimiento, ni siquiera
+      // en negación.
+      return "El staking de GTK llegará próximamente, cuando se active la blockchain. Hoy no hay ningún rendimiento vigente: los niveles se anunciarán entonces.";
     }
     if (q.includes("cmpx") || q.includes("gtk")) {
-      return "CMPX es nuestro token de uso diario dentro de la app. GTK es el token de blockchain para inversión y staking (próximamente). Ambos son parte del ecosistema Cómplices.";
+      // RONDA 29 (bloque B, punto 5): "inversión" sale del copy de
+      // /tokens — GTK es token blockchain, no una inversión ofrecida.
+      return "CMPX es nuestro token de uso diario dentro de la app. GTK es el token de blockchain para staking (próximamente). Ambos son parte del ecosistema Cómplices.";
     }
     if (q.includes("ayuda") || q.includes("opciones")) {
-      return "Puedo ayudarte con información sobre: \n- Tu balance de tokens\n- Tu colección NFT\n- Cómo hacer staking\n- Para qué sirven los tokens CMPX y GTK";
+      return "Puedo ayudarte con información sobre: \n- Tu balance de tokens\n- Tu colección NFT\n- Cuándo llega el staking\n- Para qué sirven los tokens CMPX y GTK";
     }
     return "Entiendo tu consulta. Para darte una respuesta precisa sobre tus activos digitales, te recomiendo revisar las secciones específicas del dashboard o contactar a soporte si tienes un problema técnico.";
   };

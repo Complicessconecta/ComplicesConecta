@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ComplianceSignupForm } from "@/components/modals/compliance-signup-form";
+import { DemoPurposeModal } from "@/components/modals/DemoPurposeModal";
 import { canCreateAnonymousAccountOnDevice } from "@/lib/anonymous";
 import {
   Card,
@@ -61,6 +62,17 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
     null,
   );
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
+
+  // Ronda 29, stream G (bloque G + bloque F): modal de propósito del
+  // demo (sugerencia de Magy, aceptada por Wacko). Al seleccionar
+  // demo ("Explorar como Single/Pareja") y cargar los perfiles, se
+  // muestra ANTES de navegar: explica qué ES el demo y qué NO es
+  // real. La navegación al perfil la hace el CTA principal del modal,
+  // con `replace: true` (bloque F). Mientras el modal está abierto
+  // NO se ha navegado: /demo sigue siendo la ruta actual.
+  const [purposeModal, setPurposeModal] = useState<{
+    type: "single" | "couple";
+  } | null>(null);
 
   // Ronda 9, stream D: cuentas demo creadas por registro en este
   // navegador (`cc_local_demo_accounts_v1`, sobrevive al logout).
@@ -184,7 +196,13 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
       title: "🎭 Modo Demo Activado",
       description: `Bienvenido de nuevo, ${session.nickname}`,
     });
-    navigate(session.type === "couple" ? "/profile-couple" : "/profile-single");
+    // Ronda 29, stream G (bloque F): reemplazo de historial al
+    // entrar a demo — el Atrás no cae en /demo intermedia ni en la
+    // página de despliegue de Vercel.
+    navigate(
+      session.type === "couple" ? "/profile-couple" : "/profile-single",
+      { replace: true },
+    );
   };
 
   /**
@@ -234,7 +252,11 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
       // hizo urgente la navegación UNA VEZ PEDIDA, pero aquí ni se
       // pedía); el toast sobrevive al cambio de ruta porque el
       // <Toaster /> vive en MainLayout, por encima del <Outlet />.
-      navigate(type === "couple" ? "/profile-couple" : "/profile-single");
+      // Ronda 29, stream G (bloque F): `replace: true` (ver
+      // handleDemoLogin).
+      navigate(type === "couple" ? "/profile-couple" : "/profile-single", {
+        replace: true,
+      });
     } catch (error) {
       logger.error("Error entrando con cuenta demo local", {
         error: error instanceof Error ? error.message : String(error),
@@ -350,11 +372,11 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
       // `handleDemoAuth` ya escribió `demo_authenticated`, `demo_user`
       // y `userType` en localStorage de forma síncrona antes de que
       // `signIn` resolviera.
-      if (type === "couple") {
-        navigate("/profile-couple");
-      } else {
-        navigate("/profile-single");
-      }
+      // Ronda 29, stream G (bloque G): NO se navega aquí. Se abre el
+      // modal de propósito del demo y la navegación al perfil la hace
+      // su CTA principal, con `replace: true` (bloque F). La entrada
+      // sigue funcionando igual salvo el modal + el replace.
+      setPurposeModal({ type });
     } catch (error) {
       logger.error("Error en demo login", {
         error: error instanceof Error ? error.message : String(error),
@@ -378,8 +400,44 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
     }
   };
 
+  /**
+   * Ronda 29, stream G (bloque G + bloque F): salidas del modal de
+   * propósito del demo. "Entendido, explorar" cierra el modal y
+   * navega al perfil con `replace: true` (el Atrás no cae en /demo
+   * intermedia ni en la página de despliegue de Vercel). "Crear mi
+   * cuenta real" cierra el modal y navega a /register, también con
+   * reemplazo (el modal es una puerta, no una página a la que
+   * volver). La sesión demo ya quedó establecida por handleDemoLogin
+   * antes de abrir el modal; estas navegaciones no tocan auth.
+   */
+  const handlePurposeExplore = () => {
+    const pending = purposeModal;
+    if (!pending) return;
+    setPurposeModal(null);
+    navigate(
+      pending.type === "couple" ? "/profile-couple" : "/profile-single",
+      { replace: true },
+    );
+  };
+
+  const handlePurposeCreateAccount = () => {
+    if (!purposeModal) return;
+    setPurposeModal(null);
+    navigate("/register", { replace: true });
+  };
+
   return (
     <div className={`w-full max-w-4xl mx-auto ${className}`}>
+      {/* Ronda 29, stream G: modal de propósito del demo. Solo lo
+          abre handleDemoLogin ("Explorar como Single/Pareja"); las
+          re-entradas (cuenta activa, "Tus cuentas demo") no lo
+          muestran: ahí el usuario ya conoce el demo. */}
+      <DemoPurposeModal
+        open={purposeModal !== null}
+        accountLabel={purposeModal?.type === "couple" ? "Pareja" : "Single"}
+        onExplore={handlePurposeExplore}
+        onCreateAccount={handlePurposeCreateAccount}
+      />
       <Card className="bg-white dark:bg-white/10 backdrop-blur-xl border-slate-200 dark:border-white/30 shadow-2xl">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
@@ -801,11 +859,18 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
           </div>
 
           {/* Botón para volver */}
+          {/* Ronda 29, stream G (bloque F, nota del stream F): también
+              con `replace: true`. En demo, "/" rebota al perfil
+              (Index.tsx: el usuario autenticado —incluido demo— se
+              redirige a /profile-single|couple): con push, el Atrás
+              caería en /demo intermedia; con replace esa entrada ya
+              no existe. El rebote de Index.tsx también es `replace`
+              desde la integración (r29, bloque F). */}
           <div className="flex justify-center pt-4">
             <Button
               variant="ghost"
               className="text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/80 dark:hover:text-white dark:hover:bg-white/10"
-              onClick={() => navigate("/")}
+              onClick={() => navigate("/", { replace: true })}
               disabled={isLoading}
             >
               Volver al inicio

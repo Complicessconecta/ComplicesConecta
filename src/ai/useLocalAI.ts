@@ -32,6 +32,13 @@ export interface UseLocalAIResult {
     text: string,
     runtimeStateOverride?: Partial<LegalRuntimeState>,
   ) => Promise<void>;
+  /**
+   * RONDA 29 (bloque E): reintenta la inicialización del modelo local
+   * tras un error ("Error inicializando modelo local"). El chunk
+   * principal ya cargó — solo se reintenta la inicialización, sin
+   * recrear el worker ni perder el historial de mensajes.
+   */
+  retry: () => void;
 }
 
 const DEFAULT_PROGRESS: LoadProgress = {
@@ -60,6 +67,17 @@ export function useLocalAI(options?: UseLocalAIOptions): UseLocalAIResult {
     });
 
     // Disparar carga del modelo en segundo plano
+    void workerRef.current.loadModel();
+  }, []);
+
+  // RONDA 29 (bloque E): reintentar la inicialización del modelo local
+  // tras un error. `loadModel` es re-llamable: tras el fallo `isReady`
+  // sigue en false y el engine en null, así que vuelve a intentar el
+  // CreateMLCEngine. No se recrea el worker ni se tocan los mensajes.
+  const retry = useCallback(() => {
+    if (!workerRef.current) return;
+    setIsReady(false);
+    setProgress({ stage: "initializing", percent: 0 });
     void workerRef.current.loadModel();
   }, []);
 
@@ -116,5 +134,6 @@ export function useLocalAI(options?: UseLocalAIOptions): UseLocalAIResult {
     progress,
     isReady,
     sendMessage,
+    retry,
   };
 }

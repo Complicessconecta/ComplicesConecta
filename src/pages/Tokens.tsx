@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft,
+  BarChart3,
   Home,
   Coins,
   Info,
@@ -23,7 +24,6 @@ import {
   Rocket,
   Shield,
   Star,
-  BarChart3,
   Wallet,
   Gift,
   Sparkles,
@@ -50,7 +50,6 @@ import { logger } from "@/lib/logger";
 import { DecorativeHearts } from "@/components/DecorativeHearts";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useBiometricAuth } from "@/features/auth/useBiometricAuth";
 import { TokensSubnav } from "@/components/TokensSubnav";
 
 export default function Tokens() {
@@ -68,16 +67,8 @@ export default function Tokens() {
   } | null>(null);
   const [sessionIP, setSessionIP] = useState<string>("");
   const [isLoadingEvidence, setIsLoadingEvidence] = useState(false);
-  const [hasActivePrenup, setHasActivePrenup] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const {
-    authenticate,
-    verifyPin,
-    isBiometricAvailable,
-    isBiometricEnabled,
-    hasPin,
-  } = useBiometricAuth();
 
   // Determinar si hay sesión activa
   const hasActiveSession =
@@ -154,7 +145,6 @@ export default function Tokens() {
     const loadLegalEvidence = async () => {
       if (!hasActiveSession || !user?.id || !shouldUseRealSupabase()) {
         setAgreementMeta(null);
-        setHasActivePrenup(false);
         return;
       }
 
@@ -179,7 +169,6 @@ export default function Tokens() {
             "Supabase no está inicializado para evidencia legal en Tokens",
           );
           setAgreementMeta(null);
-          setHasActivePrenup(false);
           return;
         }
 
@@ -200,7 +189,6 @@ export default function Tokens() {
             { error },
           );
           setAgreementMeta(null);
-          setHasActivePrenup(false);
           return;
         }
 
@@ -222,17 +210,14 @@ export default function Tokens() {
             signedAt: row.signed_at,
             signerIp,
           });
-          setHasActivePrenup(true);
         } else {
           setAgreementMeta(null);
-          setHasActivePrenup(false);
         }
       } catch (error) {
         logger.error("Error cargando evidencia legal en Tokens", {
           error: String(error),
         });
         setAgreementMeta(null);
-        setHasActivePrenup(false);
       } finally {
         setIsLoadingEvidence(false);
       }
@@ -317,14 +302,17 @@ export default function Tokens() {
     },
     gtk: {
       name: "Token GTK",
-      subtitle: "La Inversión con Futuro Blockchain",
-      description:
-        "Suministro limitado para staking, inversión y futuro blockchain",
+      // RONDA 29 (bloque B, punto 5): "inversión" sale del copy de
+      // /tokens — GTK es token blockchain (próximamente), no una
+      // inversión ofrecida. La instrucción de Wacko es barrer TODAS
+      // las referencias a inversión.
+      subtitle: "El Token Blockchain",
+      description: "Suministro limitado para staking y futuro blockchain",
       supply: "Limitado",
-      purpose: "Inversión y Staking",
-      // RONDA 28 (bloque O4): las cifras de APY de esta lista estaban
-      // desactualizadas según el anexo del modelo de tokens (§11.2):
-      // el 15-35% y el 8-18% del encabezado están AMBOS marcados
+      purpose: "Blockchain · Próximamente",
+      // RONDA 28 (bloque O4): las cifras de rendimiento de esta lista
+      // estaban desactualizadas según el anexo del modelo de tokens
+      // (§11.2): los niveles anteriores están AMBOS marcados
       // "pendiente de nueva distribución" y además se contradicen
       // entre sí. No se promete ningún rendimiento: el staking llega
       // con la blockchain (próximamente) y los niveles se anunciarán
@@ -335,7 +323,7 @@ export default function Tokens() {
         "Suministro limitado: su valor futuro dependerá de la adopción y del mercado, sin garantía de apreciación",
         "Acceso a funcionalidades blockchain exclusivas (próximamente)",
       ],
-      // RONDA 28 (bloque O4): los tiers con APY 15-35% se quitan por
+      // RONDA 28 (bloque O4): los tiers con rendimiento se quitan por
       // la misma razón (§11.2: desactualizado, pendiente de nueva
       // distribución). El bloque de la página se sustituye por una
       // nota de "próximamente" (ver el render de Staking más abajo).
@@ -349,40 +337,27 @@ export default function Tokens() {
     },
   };
 
-  const revenueProjections = [
-    {
-      year: "Año 1 (2026)",
-      cmpxSales: "$500,000",
-      subscriptions: "$200,000",
-      total: "$700,000",
-      color: "from-blue-500/20 to-cyan-500/20",
-    },
-    {
-      year: "Año 2 (2027)",
-      cmpxSales: "$2,000,000",
-      subscriptions: "$800,000",
-      staking: "$100,000",
-      total: "$2,900,000",
-      color: "from-purple-500/20 to-fuchsia-500/20",
-    },
-    {
-      year: "Año 3 (2028)",
-      cmpxSales: "$5,000,000",
-      subscriptions: "$2,000,000",
-      blockchain: "$500,000",
-      total: "$7,500,000",
-      color: "from-green-500/20 to-emerald-500/20",
-    },
-  ];
+  // RONDA 29 (bloque B, punto 5): las proyecciones de ingresos
+  // ($700k/$2.9M/$7.5M) y la sección "Ventajas para Inversores"
+  // salen ENTERAS de /tokens por la instrucción de Wacko de barrer
+  // TODAS las referencias a inversión: las proyecciones no se
+  // re-etiquetan ni se esconden con cifras inventadas — se quitan
+  // hasta que la inversión se habilite. Los datos no se borran del
+  // historial del repo (git), solo de la página.
 
   // RONDA 28 (bloque O4) — criterio de Wacko (04:20 y 04:32 CST):
   // "creíble = se queda; promesa falsa = se cambia; especulación =
   // solo condicionada a adopción y competencia". NO se venden
   // promesas falsas; NO "la primera" — "entre las pioneras".
-  const investorAdvantages = [
+  // RONDA 29 (integración, bloque B): el Stream B quitó ENTERA la
+  // sección "Ventajas para Inversores" con estas 4 tarjetas, pero
+  // las tarjetas son copy honesto aprobado por Wacko (ninguna promete
+  // inversión ni rendimiento): se restauran con nombre neutro
+  // ("Ventajas de la plataforma") y dos ajustes — "e inversión" fuera
+  // de la descripción de Economía Dual, y "Diversificación de
+  // Ingresos" retitulada porque el encabezado era de inversor.
+  const platformAdvantages = [
     {
-      // CAMBIA: "valor creciente" e "ingresos pasivos" eran promesas
-      // de rendimiento. Ahora es potencial condicionado a la adopción.
       title: "Token GTK con Potencial a Largo Plazo",
       description:
         "Suministro limitado. Si la adopción crece, la escasez puede darle valor, pero eso depende de la adopción y de la competencia: no hay apreciación garantizada. Staking próximamente, sin rendimiento prometido.",
@@ -390,20 +365,13 @@ export default function Tokens() {
       color: "from-green-500 to-emerald-600",
     },
     {
-      // CAMBIA: "genera ingresos recurrentes" era promesa. Ahora dice
-      // para qué sirve cada token, no lo que genera.
       title: "Economía Dual Sostenible",
       description:
-        "CMPX es la moneda de uso diario: se compra con dinero real y se gasta en regalos, eventos y funciones premium. GTK es el token de blockchain para staking e inversión (próximamente).",
+        "CMPX es la moneda de uso diario: se compra con dinero real y se gasta en regalos, eventos y funciones premium. GTK es el token de blockchain para staking (próximamente).",
       icon: <Coins className="h-6 w-6" />,
       color: "from-blue-500 to-cyan-600",
     },
     {
-      // SE QUEDA en ángulo (la ventaja real: tokens nativos, pionera),
-      // con dos correcciones de Wacko 04:32: NO "la primera" sino
-      // "entre las pioneras", y SIN el "40M+ usuarios potenciales"
-      // (hype sin base). Se añade su objetivo: impulsar la adopción
-      // de criptomonedas en apps.
       title: "Entre las Pioneras con Token Nativo",
       description:
         "Entre las pioneras en aplicar tokens nativos en una app social en México, impulsando la adopción de criptomonedas en apps y aportando a la blockchain. La adopción es el objetivo a futuro, no una cifra prometida.",
@@ -411,10 +379,7 @@ export default function Tokens() {
       color: "from-purple-500 to-fuchsia-600",
     },
     {
-      // CAMBIA: blockchain y NFTs se listaban como flujos actuales y
-      // aún no existen. Ahora solo lo que existe hoy, con el resto en
-      // "próximamente".
-      title: "Diversificación de Ingresos",
+      title: "Cómo se sostiene la app",
       description:
         "Varias vías dentro de la app: tokens CMPX, eventos y funciones premium. Blockchain y NFTs se suman próximamente: hoy no son flujos activos.",
       icon: <BarChart3 className="h-6 w-6" />,
@@ -430,59 +395,12 @@ export default function Tokens() {
     navigate("/");
   };
 
-  const requireSecureTokensAction = async (): Promise<boolean> => {
-    const username = user?.id || "anonymous";
-
-    if (isBiometricEnabled && isBiometricAvailable) {
-      const result = await authenticate(username);
-      if (result.success) {
-        return true;
-      }
-      if (result.method === "pin" && hasPin) {
-        const pin = window.prompt(
-          "Ingresa tu PIN de 6 dígitos para autorizar operaciones con tokens:",
-        );
-        if (!pin) return false;
-        return await verifyPin(pin);
-      }
-    } else if (hasPin) {
-      const pin = window.prompt(
-        "Ingresa tu PIN de 6 dígitos para autorizar operaciones con tokens:",
-      );
-      if (!pin) return false;
-      return await verifyPin(pin);
-    }
-
-    return true;
-  };
-
-  const handleOpenStaking = async () => {
-    if (!hasActiveSession) {
-      navigate("/auth");
-      return;
-    }
-
-    const isCoupleProfile = (profile as any)?.profile_type === "couple";
-
-    if (isCoupleProfile && !hasActivePrenup) {
-      logger.info(
-        "Acción de staking bloqueada por falta de acuerdo prenupcial activo",
-        {
-          userId: user?.id,
-        },
-      );
-      toast({
-        title: "Acción bloqueada",
-        description:
-          "Se requiere un Acuerdo Prenupcial Activo para garantizar la transparencia de los activos compartidos.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const ok = await requireSecureTokensAction();
-    if (!ok) return;
-
+  // RONDA 29 (bloque B, punto 1): el modal de staking ya es solo
+  // informativo ("próximamente") — no crea stakings ni mueve tokens,
+  // así que abrirlo no necesita sesión, acuerdo prenupcial ni PIN
+  // biométrico. Esos controles (requireSecureTokensAction +
+  // useBiometricAuth + hasActivePrenup) salen con el staking activo.
+  const handleOpenStaking = () => {
     setShowStakingModal(true);
   };
 
@@ -548,8 +466,7 @@ export default function Tokens() {
             </h1>
             <p className="text-xl text-slate-600 dark:text-white/80 max-w-3xl mx-auto mb-8">
               Dos tokens, dos propósitos: CMPX para consumo diario y GTK para
-              inversión blockchain (próximamente). Economía digital con tokens
-              nativos.
+              blockchain (próximamente). Economía digital con tokens nativos.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3 mb-8">
@@ -559,7 +476,7 @@ export default function Tokens() {
               </Badge>
               <Badge className="bg-linear-to-r from-purple-500/20 to-fuchsia-500/20 text-purple-700 dark:text-purple-300 border-purple-400/30 px-4 py-2 text-base">
                 <Rocket className="h-4 w-4 mr-2" />
-                GTK Inversión
+                GTK Blockchain
               </Badge>
               <Badge className="bg-linear-to-r from-green-500/20 to-emerald-500/20 text-green-700 dark:text-green-300 border-green-400/30 px-4 py-2 text-base">
                 <TrendingUp className="h-4 w-4 mr-2" />
@@ -580,13 +497,16 @@ export default function Tokens() {
                   </span>
                 )}
               </Button>
+              {/* RONDA 29 (bloque B, punto 1): ya no "Hacer Staking" —
+                  ese botón creaba stakings con retorno. Ahora abre el
+                  modal informativo ("próximamente", sin cifras). */}
               <Button
                 onClick={handleOpenStaking}
                 variant="outline"
                 className="border-slate-300 text-slate-800 hover:bg-slate-100 dark:border-white/30 dark:text-white dark:hover:bg-white/10 px-8 py-3 text-lg"
               >
                 <TrendingUp className="w-5 h-5 mr-2" />
-                Hacer Staking
+                Staking · Próximamente
               </Button>
               {hasActiveSession && !shouldUseRealSupabase() && hasWallet && (
                 <Button
@@ -941,8 +861,8 @@ export default function Tokens() {
                     <p className="text-sm text-slate-600 dark:text-white/80 leading-relaxed p-3 bg-slate-50 dark:bg-white/5 rounded-lg">
                       El staking de GTK se activará cuando se defina la cadena y
                       se desplieguen los contratos. Los niveles, mínimos y
-                      rendimientos se anunciarán entonces: hoy no hay ningún APY
-                      vigente.
+                      rendimientos se anunciarán entonces: hoy no hay ningún
+                      rendimiento vigente.
                     </p>
                   </div>
 
@@ -975,79 +895,8 @@ export default function Tokens() {
             </div>
           </motion.div>
 
-          {/* Proyecciones de Revenue */}
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="mb-20"
-          >
-            <Card className="bg-white dark:bg-white/5 backdrop-blur-xl border border-slate-200 dark:border-white/15 rounded-2xl shadow-2xl">
-              <CardHeader>
-                <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-                  <div className="p-2 bg-linear-to-r from-green-500 to-emerald-600 rounded-lg">
-                    <BarChart3 className="h-6 w-6 text-white" />
-                  </div>
-                  Modelo de Ingresos Proyectado
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 md:p-10">
-                <div className="grid md:grid-cols-3 gap-6">
-                  {revenueProjections.map((projection, index) => (
-                    <motion.div
-                      key={projection.year}
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.7 + index * 0.1 }}
-                      className="p-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 backdrop-blur-xl"
-                    >
-                      <h4 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                        {projection.year}
-                      </h4>
-                      <div className="space-y-2 text-slate-600 dark:text-white/80">
-                        <div className="flex justify-between">
-                          <span>Venta CMPX:</span>
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            {projection.cmpxSales}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Suscripciones:</span>
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            {projection.subscriptions}
-                          </span>
-                        </div>
-                        {projection.staking && (
-                          <div className="flex justify-between">
-                            <span>Staking:</span>
-                            <span className="font-bold text-slate-900 dark:text-white">
-                              {projection.staking}
-                            </span>
-                          </div>
-                        )}
-                        {projection.blockchain && (
-                          <div className="flex justify-between">
-                            <span>Blockchain:</span>
-                            <span className="font-bold text-slate-900 dark:text-white">
-                              {projection.blockchain}
-                            </span>
-                          </div>
-                        )}
-                        <div className="border-t border-slate-200 dark:border-white/20 pt-2 mt-2 flex justify-between">
-                          <span className="font-semibold">Total:</span>
-                          <span className="text-2xl font-black text-slate-900 dark:text-white">
-                            {projection.total}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Ventajas para Inversores */}
+          {/* RONDA 29 (integración, bloque B): tarjetas restauradas
+              con nombre neutro — ver platformAdvantages. */}
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1055,15 +904,15 @@ export default function Tokens() {
             className="mb-20"
           >
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white text-center mb-4">
-              Ventajas para Inversores
+              Ventajas de la plataforma
             </h2>
             <p className="text-lg text-slate-500 dark:text-white/70 text-center mb-12 max-w-2xl mx-auto">
-              Sistema dual de tokens diseñado para crear valor sostenible y
-              oportunidades de crecimiento
+              El sistema dual de tokens: para qué sirve cada uno y cómo se
+              sostiene la app
             </p>
 
             <div className="grid md:grid-cols-2 gap-6">
-              {investorAdvantages.map((advantage, index) => (
+              {platformAdvantages.map((advantage, index) => (
                 <motion.div
                   key={advantage.title}
                   initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
@@ -1107,14 +956,6 @@ export default function Tokens() {
                   >
                     <Wallet className="w-5 h-5 mr-2" />
                     Ver Mi Wallet
-                  </Button>
-
-                  <Button
-                    onClick={handleOpenStaking}
-                    className="bg-linear-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white px-8 py-3"
-                  >
-                    <TrendingUp className="w-5 h-5 mr-2" />
-                    Hacer Staking
                   </Button>
 
                   <Button

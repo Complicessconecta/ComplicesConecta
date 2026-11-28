@@ -27,7 +27,6 @@ import {
   Globe,
   DollarSign,
   Rocket,
-  Building2,
   Target,
   BarChart3,
   Heart,
@@ -102,15 +101,13 @@ import { DecorativeHearts } from "@/components/DecorativeHearts";
 import { motion } from "framer-motion";
 
 // Imágenes actualizadas
-import GraficoFluxEconomia from "@/assets/svg/grafico-flux-economia.svg";
 import GraficoTokensApp from "@/assets/svg/grafico-tokens-app.svg";
 import WalletInterna from "@/assets/svg/wallet-interna.svg";
 
 interface FAQItem {
   question: string;
   answer: string;
-  category:
-    "general" | "security" | "rewards" | "premium" | "blockchain" | "investors";
+  category: "general" | "security" | "rewards" | "premium" | "blockchain";
 }
 
 const faqData: FAQItem[] = [
@@ -195,9 +192,9 @@ export default function TokensInfo() {
   const { isAuthenticated: _isAuthenticated } = useAuth();
   const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [activeSection, setActiveSection] = useState<
-    "general" | "investors" | "blockchain"
-  >("general");
+  const [activeSection, setActiveSection] = useState<"general" | "blockchain">(
+    "general",
+  );
   const [globalStats, setGlobalStats] = useState<TokenGlobalStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
@@ -405,55 +402,17 @@ export default function TokensInfo() {
     },
   ];
 
-  // Staking GTK - Opciones (Actualizado v3.8.0 - APY competitivo 15-35%)
+  // Staking GTK - Opciones (RONDA 29: los APY 15-35% salen —
+  // staking próximamente, sin rendimiento prometido).
   const stakingOptions = [
-    { duration: 30, apy: 15, minTokens: 100, penalty: 5 },
-    { duration: 90, apy: 20, minTokens: 100, penalty: 5 },
-    { duration: 180, apy: 25, minTokens: 100, penalty: 5 },
-    { duration: 270, apy: 30, minTokens: 100, penalty: 5 },
-    { duration: 365, apy: 35, minTokens: 100, penalty: 5 },
+    { duration: 30, minTokens: 100, penalty: 5 },
+    { duration: 90, minTokens: 100, penalty: 5 },
+    { duration: 180, minTokens: 100, penalty: 5 },
+    { duration: 270, minTokens: 100, penalty: 5 },
+    { duration: 365, minTokens: 100, penalty: 5 },
   ];
 
   // Distribución de tokens
-  const gtkDistribution = [
-    {
-      category: "Venta Pública (ICO/IDO)",
-      percentage: 40,
-      description: "Para inversores y usuarios tempranos",
-      tokens: "2,000,000 GTK (ejemplo)",
-    },
-    {
-      category: "Staking Rewards Pool",
-      percentage: 20,
-      description: "Recompensas para stakers a largo plazo",
-      tokens: "1,000,000 GTK",
-    },
-    {
-      category: "Team y Desarrollo",
-      percentage: 15,
-      description: "Vesting de 3 años para el equipo",
-      tokens: "750,000 GTK",
-    },
-    {
-      category: "Liquidez en Exchanges",
-      percentage: 10,
-      description: "DEX/CEX para comercio",
-      tokens: "500,000 GTK",
-    },
-    {
-      category: "Marketing y Partnerships",
-      percentage: 10,
-      description: "Alianzas estratégicas y promociones",
-      tokens: "500,000 GTK",
-    },
-    {
-      category: "Reserva de Emergencias",
-      percentage: 5,
-      description: "Desarrollo futuro y contingencia",
-      tokens: "250,000 GTK",
-    },
-  ];
-
   return (
     <div
       className={`min-h-dvh relative overflow-x-hidden ${isActive ? "page-active" : ""}`}
@@ -513,7 +472,7 @@ export default function TokensInfo() {
             Economía digital dual:{" "}
             <strong className="text-purple-300">CMPX</strong> para consumo
             dentro de la app y<strong className="text-blue-300"> GTK</strong>{" "}
-            para staking e inversión en blockchain.
+            para staking en blockchain.
           </p>
 
           {/* Tabs para cambiar entre secciones */}
@@ -529,17 +488,9 @@ export default function TokensInfo() {
               <Users className="h-4 w-4 mr-2" />
               Público General
             </Button>
-            <Button
-              onClick={() => setActiveSection("investors")}
-              className={`px-6 py-3 rounded-lg transition-all duration-300 ${
-                activeSection === "investors"
-                  ? "bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg"
-                  : "bg-white/10 text-white/80 hover:bg-white/20 border border-white/20"
-              }`}
-            >
-              <Building2 className="h-4 w-4 mr-2" />
-              Para Inversores
-            </Button>
+            {/* RONDA 29 (bloque E): la pestaña y su sección completa
+                quedan fuera hasta habilitar esa funcionalidad — el
+                contenido vive en el historial de git. */}
             <Button
               onClick={() => setActiveSection("blockchain")}
               className={`px-6 py-3 rounded-lg transition-all duration-300 ${
@@ -1232,14 +1183,14 @@ export default function TokensInfo() {
               </CardContent>
             </Card>
 
-            {/* Token GTK - Staking e Inversión */}
+            {/* Token GTK - Staking */}
             <Card className="bg-linear-to-r from-purple-600/20 via-purple-600/20 to-blue-600/20 backdrop-blur-xl border-white/20 shadow-2xl">
               <CardHeader>
                 <CardTitle className="text-2xl text-white flex items-center gap-3">
                   <div className="p-2 bg-linear-to-r from-purple-500 to-blue-600 rounded-lg">
                     <Rocket className="h-6 w-6 text-white" />
                   </div>
-                  Token GTK: Staking e Inversión Blockchain
+                  Token GTK: Staking en Blockchain
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -1293,8 +1244,8 @@ export default function TokensInfo() {
                             <span className="text-white font-semibold">
                               {option.duration} días
                             </span>
-                            <Badge className="bg-linear-to-r from-green-500/20 to-emerald-500/20 text-green-300 border-green-400/30">
-                              {option.apy}% APY
+                            <Badge className="bg-white/10 text-white/80 border-white/20">
+                              Próximamente
                             </Badge>
                           </div>
                           <div className="text-sm text-white/70">
@@ -1314,339 +1265,17 @@ export default function TokensInfo() {
                   </h3>
                   <div className="space-y-3 text-white/90">
                     <p>
-                      <strong>Usuario invierte en GTK:</strong>
+                      <strong>Usuario hace staking con GTK:</strong>
                     </p>
                     <ol className="list-decimal list-inside space-y-2 ml-4">
                       <li>Compra 1,000 GTK tokens</li>
                       <li>Selecciona "Staking" en el panel de tokens</li>
                       <li>Elige duración: 365 días</li>
-                      <li>APY: 18% anual</li>
                       <li>
-                        Después del período, recibe:{" "}
-                        <strong className="text-green-300">
-                          1,000 GTK (capital) + 180 GTK (intereses) = 1,180 GTK
-                        </strong>
+                        El staking llegará próximamente: los niveles y
+                        rendimientos se anunciarán entonces.
                       </li>
                     </ol>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* SECCIÓN: PARA INVERSORES */}
-        {activeSection === "investors" && (
-          <div className="space-y-8">
-            {/* Información Técnica para Inversores */}
-            <Card className="bg-white/10 backdrop-blur-xl border-white/20 shadow-2xl">
-              <CardHeader>
-                <CardTitle className="text-2xl text-white flex items-center gap-3">
-                  <div className="p-2 bg-linear-to-r from-yellow-500 to-orange-600 rounded-lg">
-                    <Building2 className="h-6 w-6 text-white" />
-                  </div>
-                  Información para Inversores
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="text-xl font-semibold text-white">
-                      Token CMPX - Economía de Consumo
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">
-                          Suministro
-                        </div>
-                        <div className="text-white font-bold text-lg">
-                          Ilimitado
-                        </div>
-                      </div>
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">Modelo</div>
-                        <div className="text-white font-bold text-lg">
-                          Ingresos Recurrentes
-                        </div>
-                      </div>
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">
-                          Distribución Principal
-                        </div>
-                        <div className="text-white font-bold text-lg">
-                          60% Venta Directa
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="text-xl font-semibold text-white">
-                      Token GTK - Economía de Inversión
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">
-                          Suministro
-                        </div>
-                        <div className="text-white font-bold text-lg">
-                          Limitado (5M GTK aprox.)
-                        </div>
-                      </div>
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">Modelo</div>
-                        <div className="text-white font-bold text-lg">
-                          Inversión a Largo Plazo
-                        </div>
-                      </div>
-                      <div className="p-4 bg-white/5 rounded-lg">
-                        <div className="text-white/70 text-sm mb-1">
-                          Distribución Principal
-                        </div>
-                        <div className="text-white font-bold text-lg">
-                          40% Venta Pública
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Distribución Detallada de GTK */}
-                <div className="mt-6">
-                  <h3 className="text-xl font-semibold text-white mb-4">
-                    🔗 Distribución Detallada de GTK en Blockchain
-                  </h3>
-                  <div className="space-y-3">
-                    {gtkDistribution.map((item, idx) => (
-                      <motion.div
-                        key={idx}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: idx * 0.1 }}
-                        className="p-4 bg-linear-to-r from-purple-900/40 to-blue-900/40 rounded-lg border border-white/20"
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full bg-linear-to-r from-purple-500 to-blue-600 flex items-center justify-center text-white font-bold">
-                              {item.percentage}%
-                            </div>
-                            <div>
-                              <div className="font-semibold text-white">
-                                {item.category}
-                              </div>
-                              <div className="text-sm text-white/70">
-                                {item.description}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-purple-300 font-bold">
-                              {item.tokens}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="w-full bg-white/10 rounded-full h-2 mt-2">
-                          <div
-                            className={`bg-linear-to-r from-purple-500 to-blue-600 h-2 rounded-full transition-all duration-1000 progress-bar progress-bar--${item.percentage}`}
-                          ></div>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Equipo y Desarrollo */}
-                <div className="mt-6 p-6 bg-linear-to-r from-purple-900/40 to-blue-900/40 rounded-xl border border-white/20">
-                  <h3 className="text-xl font-semibold text-white mb-4">
-                    👥 Equipo y Desarrollo
-                  </h3>
-                  <div className="grid md:grid-cols-3 gap-4">
-                    <div className="p-4 bg-white/10 rounded-lg">
-                      <div className="text-white/70 text-sm mb-1">
-                        Porcentaje Total
-                      </div>
-                      <div className="text-white font-bold text-2xl">15%</div>
-                      <div className="text-white/70 text-sm mt-1">
-                        Team & Desarrollo
-                      </div>
-                    </div>
-                    <div className="p-4 bg-white/10 rounded-lg">
-                      <div className="text-white/70 text-sm mb-1">
-                        Vesting Period
-                      </div>
-                      <div className="text-white font-bold text-2xl">
-                        3 años
-                      </div>
-                      <div className="text-white/70 text-sm mt-1">
-                        Distribución gradual
-                      </div>
-                    </div>
-                    <div className="p-4 bg-white/10 rounded-lg">
-                      <div className="text-white/70 text-sm mb-1">
-                        Distribución Mensual
-                      </div>
-                      <div className="text-white font-bold text-2xl">
-                        ~2.78%
-                      </div>
-                      <div className="text-white/70 text-sm mt-1">
-                        Durante 36 meses
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-white/80 text-sm mt-4">
-                    <strong>Nota:</strong> El equipo recibe tokens mediante un
-                    sistema de vesting de 3 años para asegurar compromiso a
-                    largo plazo y alinear intereses con los inversores.
-                  </p>
-                </div>
-
-                {/* Roadmap Blockchain */}
-                <div className="mt-6">
-                  <h3 className="text-xl font-semibold text-white mb-4">
-                    🗺️ Roadmap Blockchain (Q2-Q4 2026)
-                  </h3>
-                  <div className="space-y-4">
-                    {[
-                      {
-                        phase: "Fase 1: Preparación (Q2 2026)",
-                        items: [
-                          "Auditoría de smart contracts",
-                          "Listing en CoinGecko/CoinMarketCap",
-                          "KYC/AML compliance",
-                          "Desarrollo de DApp",
-                        ],
-                      },
-                      {
-                        phase: "Fase 2: Lanzamiento GTK (Q3 2026)",
-                        items: [
-                          "IDO en Uniswap/PancakeSwap",
-                          "Hard Cap: 2,000,000 GTK",
-                          "Soft Cap: 500,000 GTK",
-                          "Listing en exchanges (Binance, Coinbase)",
-                        ],
-                      },
-                      {
-                        phase: "Fase 3: Funcionalidades (Q4 2026)",
-                        items: [
-                          "Bridge CMPX → GTK",
-                          "NFTs de perfiles verificados",
-                          "DAO para gobernanza",
-                          "Multi-chain (Polygon, Arbitrum, Optimism)",
-                        ],
-                      },
-                    ].map((phase, idx) => (
-                      <motion.div
-                        key={idx}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.2 }}
-                        className="p-6 bg-white/10 rounded-xl border border-white/20"
-                      >
-                        <h4 className="text-lg font-semibold text-white mb-3">
-                          {phase.phase}
-                        </h4>
-                        <ul className="space-y-2">
-                          {phase.items.map((item, itemIdx) => (
-                            <li
-                              key={itemIdx}
-                              className="flex items-start gap-2 text-white/80"
-                            >
-                              <CheckCircle2 className="h-4 w-4 text-green-400 shrink-0 mt-1" />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Modelo de Ingresos Proyectado */}
-                <div className="mt-6">
-                  <h3 className="text-xl font-semibold text-white mb-4">
-                    💹 Modelo de Ingresos Proyectado
-                  </h3>
-
-                  {/* Gráfico de flujo económico */}
-                  <div className="mb-8 p-4 bg-white/5 rounded-xl border border-white/10 flex justify-center">
-                    <img
-                      src={GraficoFluxEconomia}
-                      alt="Flujo Económico de Tokens"
-                      className="max-w-full h-auto max-h-96 rounded-lg shadow-lg"
-                    />
-                  </div>
-
-                  <div className="grid md:grid-cols-3 gap-4">
-                    {[
-                      {
-                        year: "Año 1 (2026)",
-                        cmpx: "$500,000",
-                        subscriptions: "$200,000",
-                        total: "$700,000",
-                      },
-                      {
-                        year: "Año 2 (2027)",
-                        cmpx: "$2,000,000",
-                        subscriptions: "$800,000",
-                        staking: "$100,000",
-                        total: "$2,900,000",
-                      },
-                      {
-                        year: "Año 3 (2028)",
-                        cmpx: "$5,000,000",
-                        subscriptions: "$2,000,000",
-                        blockchain: "$500,000",
-                        total: "$7,500,000",
-                      },
-                    ].map((projection, idx) => (
-                      <motion.div
-                        key={idx}
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: idx * 0.1 }}
-                        className="p-6 bg-linear-to-br from-purple-900/40 to-blue-900/40 rounded-xl border border-white/20"
-                      >
-                        <h4 className="text-lg font-bold text-white mb-4">
-                          {projection.year}
-                        </h4>
-                        <div className="space-y-2 text-white/80">
-                          <div className="flex justify-between">
-                            <span>Venta CMPX:</span>
-                            <span className="font-bold text-white">
-                              {projection.cmpx}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Suscripciones:</span>
-                            <span className="font-bold text-white">
-                              {projection.subscriptions}
-                            </span>
-                          </div>
-                          {projection.staking && (
-                            <div className="flex justify-between">
-                              <span>Staking:</span>
-                              <span className="font-bold text-white">
-                                {projection.staking}
-                              </span>
-                            </div>
-                          )}
-                          {projection.blockchain && (
-                            <div className="flex justify-between">
-                              <span>Blockchain:</span>
-                              <span className="font-bold text-white">
-                                {projection.blockchain}
-                              </span>
-                            </div>
-                          )}
-                          <div className="border-t border-white/20 pt-2 mt-2 flex justify-between">
-                            <span className="font-semibold">Total:</span>
-                            <span className="text-2xl font-black text-green-300">
-                              {projection.total}
-                            </span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    ))}
                   </div>
                 </div>
               </CardContent>
@@ -1757,7 +1386,7 @@ export default function TokensInfo() {
                           </li>
                           <li className="flex items-start gap-2">
                             <Target className="h-4 w-4 text-purple-400 shrink-0 mt-1" />
-                            <span>Párametros de staking (APY, duraciones)</span>
+                            <span>Parámetros de staking (duraciones)</span>
                           </li>
                           <li className="flex items-start gap-2">
                             <Target className="h-4 w-4 text-purple-400 shrink-0 mt-1" />
@@ -1869,8 +1498,8 @@ export default function TokensInfo() {
           <Card className="bg-linear-to-r from-orange-900/80 to-red-900/80 backdrop-blur-sm border border-white/10">
             <CardContent className="p-6 text-center">
               <Star className="h-8 w-8 text-orange-400 mx-auto mb-3" />
-              <div className="text-2xl font-bold text-white">18%</div>
-              <div className="text-white/70">APY máximo (GTK)</div>
+              <div className="text-2xl font-bold text-white">Próximamente</div>
+              <div className="text-white/70">Staking (GTK)</div>
             </CardContent>
           </Card>
         </div>
@@ -1936,8 +1565,8 @@ export default function TokensInfo() {
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="h-5 w-5 text-green-400 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Staking de NFTs:</strong> 10% APY en CMPX, vesting
-                      de 30 días
+                      <strong>Staking de NFTs:</strong> próximamente, vesting de
+                      30 días
                     </span>
                   </li>
                 </ul>
@@ -1989,7 +1618,6 @@ export default function TokensInfo() {
                 "security",
                 "premium",
                 "blockchain",
-                "investors",
               ].map((cat) => (
                 <Button
                   key={cat}

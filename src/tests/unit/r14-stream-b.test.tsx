@@ -266,7 +266,10 @@ describe("1. Sesión demo activa en /demo (Single/Pareja canónica)", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Entrar como Sofía/ }),
     );
-    expect(mockNavigate).toHaveBeenCalledWith("/profile-single");
+    // Ronda 29 (bloque F): la entrada a demo navega con `replace: true`.
+    expect(mockNavigate).toHaveBeenCalledWith("/profile-single", {
+      replace: true,
+    });
   });
 
   it("sin sesión demo no hay sección 'Cuenta demo activa'", () => {

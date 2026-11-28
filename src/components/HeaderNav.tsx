@@ -179,12 +179,6 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({ className = "" }) => {
       category: "Contenido & Empresa",
     },
     {
-      name: "Inversionistas",
-      path: "/invest",
-      icon: DollarSign,
-      category: "Contenido & Empresa",
-    },
-    {
       name: "Donaciones",
       path: "/donations",
       icon: DollarSign,

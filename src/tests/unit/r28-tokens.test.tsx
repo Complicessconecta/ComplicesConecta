@@ -127,9 +127,15 @@ describe("R28-O: página de tokens", () => {
 
     fireEvent.change(input, { target: { value: "saldo" } });
     fireEvent.submit(input.closest("form")!);
-    // La respuesta simulada tarda 1500 ms (setTimeout en TokenAiChat).
+    // RONDA 29 (bloque B, punto 4): el asistente ya no esquiva la
+    // cifra — con saldo legible da la cifra real; sin saldo legible
+    // (aquí TokenAiChat va sin props) dice honestamente que no puede
+    // leerlo. La cifra real con balance se cubre en r29-staking-apy.
     await waitFor(
-      () => expect(screen.getByText(/balance combinado/)).toBeInTheDocument(),
+      () =>
+        expect(
+          screen.getByText(/No puedo leer tu saldo desde este chat/),
+        ).toBeInTheDocument(),
       { timeout: 4000 },
     );
 
@@ -176,7 +182,7 @@ describe("R28-O: página de tokens", () => {
     expect(screen.getByText("Staking (próximamente):")).toBeInTheDocument();
     expect(screen.queryByText("Staking Tiers:")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/hoy no hay ningún APY vigente/),
+      screen.getByText(/hoy no hay ningún rendimiento vigente/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/8-18%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/15-35%/)).not.toBeInTheDocument();

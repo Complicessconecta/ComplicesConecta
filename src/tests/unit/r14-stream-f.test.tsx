@@ -448,7 +448,10 @@ describe("F7: el botón de mint muestra el límite en vez de parecer desactivado
     }));
     const { DemoWallet } = await import("@/components/wallet/DemoWallet");
     render(<DemoWallet userId="wallet-fresh" accountType="single" />);
-    const label = await screen.findByText(/Mintear NFT Demo \(0\/4\)/);
+    // Ronda 29 (bloque D): el botón perdió la palabra "Demo"
+    // ("Mintear NFT Demo" → "Mintear NFT"); el límite (0/4) y que
+    // siga activo son lo que pincha este test.
+    const label = await screen.findByText(/Mintear NFT \(0\/4\)/);
     const button = label.closest("button") as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     vi.doUnmock("@/hooks/useToast");

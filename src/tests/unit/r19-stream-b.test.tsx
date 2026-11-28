@@ -339,7 +339,7 @@ describe("ronda 19 stream B: pins de regresión de los caminos con toast", () =>
     ["single", "Explorar como Single", "Perfil single"],
     ["couple", "Explorar como Pareja", "Perfil pareja"],
   ])(
-    "Explorar como %s: toast + navegación inmediata",
+    "Explorar como %s: toast + modal de propósito + navegación",
     async (_type, buttonLabel, _toMarker) => {
       const { Target } = makeHungTarget();
       const { container, root } = await mountDemo(Target);
@@ -349,6 +349,19 @@ describe("ronda 19 stream B: pins de regresión de los caminos con toast", () =>
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({ title: "🎭 Modo Demo Activado" }),
         );
+        // Ronda 29 (bloque G): el tap abre el modal de propósito
+        // (portal Radix, fuera de `container`: se pulsa con
+        // `screen`, no con clickButton); "Entendido, explorar"
+        // navega al perfil con replace (bloque F).
+        expect(
+          await screen.findByText("Estás entrando a la versión demo", {}, {
+            timeout: 5000,
+          }),
+        ).toBeTruthy();
+        screen
+          .getByRole("button", { name: "Entendido, explorar" })
+          .click();
+        await sleep(50);
         expect(container.innerHTML).not.toContain("Modo Demo");
         expect(container.innerHTML).toContain("Cargando...");
       } finally {

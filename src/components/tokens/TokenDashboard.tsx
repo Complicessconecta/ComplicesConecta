@@ -71,14 +71,6 @@ const MOCK_DEMO_TRANSACTIONS = [
   },
   {
     id: 3,
-    description: "Staking CMPX",
-    amount: -2000,
-    type: "stake",
-    token_type: "cmpx",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 4,
     description: "Recompensa referido",
     amount: 100,
     type: "referral",
@@ -138,19 +130,23 @@ export function TokenDashboard({
   const {
     balance: hookBalance,
     transactions: hookTransactions,
-    stakingRecords,
     pendingRewards,
     loading: hookLoading,
     error,
     claimWorldIdReward,
-    startStaking,
-    completeStaking,
     refreshTokens,
-    hasActiveStaking,
     hasPendingRewards,
     isWorldIdEligible,
     isAnonymousWalletBlocked,
   } = useTokens();
+  // RONDA 29 (bloque B, punto 1): el staking está en "próximamente"
+  // y NO se muestra ningún staking activo en /tokens — por eso ya no
+  // se leen stakingRecords, startStaking, completeStaking ni
+  // hasActiveStaking del hook. El hook sigue sembrando el registro
+  // demo (useTokens.ts, demo-stake-1, 500 GTK al 12.5%) y
+  // deriveDemoWalletView sigue derivando un 30% "en staking": esos
+  // datos quedan sin UI en /tokens y su limpieza es del dueño del
+  // hook (ver reporte al coordinador).
 
   const { user, profile } = useAuth();
   const { toast } = useToast();
@@ -332,15 +328,16 @@ export function TokenDashboard({
 
   // El total poseído ES cmpxBalance; el staking es una parte de él, no
   // un sumando (antes: total = disponible + staking → 1250 + 375 = 1625,
-  // y tras reclamar 100 CMPX: 1350 + 405 = 1755). "Disponibles" es
-  // total − staking.
+  // y tras reclamar 100 CMPX: 1350 + 405 = 1755).
+  //
+  // RONDA 29 (bloque B, punto 1): el staking está en "próximamente"
+  // y ningún CMPX figura bloqueado en /tokens — todo el saldo se
+  // muestra como disponible. El hook/demo-wallet siguen derivando un
+  // "en staking" (30% del total), pero esa cifra ya no se renderiza
+  // aquí: mostrarla sería mostrar un staking activo.
   const totalCMPX = balance.cmpxBalance;
-  const availableCMPX =
-    balance.cmpxAvailable ?? balance.cmpxBalance - balance.cmpxStaked;
-  const availablePercentage =
-    totalCMPX > 0 ? (availableCMPX / totalCMPX) * 100 : 0;
-  const stakedPercentage =
-    totalCMPX > 0 ? (balance.cmpxStaked / totalCMPX) * 100 : 0;
+  const availableCMPX = totalCMPX;
+  const availablePercentage = 100;
   const monthlyProgress =
     balance.monthlyLimit > 0
       ? Math.min(
@@ -376,7 +373,7 @@ export function TokenDashboard({
                 {totalCMPX}
               </p>
               <p className="text-xs text-slate-500 dark:text-white/60">
-                {availableCMPX} disponibles + {balance.cmpxStaked} en staking
+                {availableCMPX} disponibles para usar en la app
               </p>
             </div>
             <div>
@@ -417,16 +414,8 @@ export function TokenDashboard({
                     fill="#22c55e"
                     rx="8"
                   />
-                  <rect
-                    x={availablePercentage}
-                    y="0"
-                    width={stakedPercentage}
-                    height="16"
-                    fill="#3b82f6"
-                    rx="8"
-                  />
                 </svg>
-                {/* Dynamic width based on stakedPercentage - legitimate inline style */}
+                {/* RONDA 29: sin segmento de staking — todo disponible. */}
               </div>
             </div>
 
@@ -436,12 +425,6 @@ export function TokenDashboard({
                 <div className="w-3 h-3 shrink-0 bg-green-500 rounded"></div>
                 <span className="min-w-0 text-slate-700 dark:text-white/90 wrap-break-word">
                   Disponibles: {availableCMPX} CMPX
-                </span>
-              </div>
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-3 h-3 shrink-0 bg-blue-500 rounded"></div>
-                <span className="min-w-0 text-slate-700 dark:text-white/90 wrap-break-word">
-                  En Staking: {balance.cmpxStaked} CMPX
                 </span>
               </div>
             </div>
@@ -584,88 +567,12 @@ export function TokenDashboard({
         </Card>
       )}
 
-      {/* Staking */}
-      <Card className="bg-white dark:bg-white/5 backdrop-blur-xl border border-slate-200 dark:border-white/15 shadow-xl rounded-2xl">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-            <Lock className="h-5 w-5" />
-            🔒 Staking (Alcancía Especial)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-6 md:p-8">
-          <div className="space-y-4">
-            <div className="bg-blue-500/20 backdrop-blur-sm p-4 rounded-lg border border-blue-400/30">
-              <p className="text-sm text-slate-900 dark:text-white mb-2">
-                💡 <strong>¿Qué es staking?</strong>
-              </p>
-              <p className="text-sm text-slate-600 dark:text-white/90 wrap-break-word">
-                Guardas tus CMPX por 30 días y recibes +10% de recompensa.
-                Ejemplo: 100 CMPX → 110 CMPX después de 30 días.
-              </p>
-            </div>
-
-            {stakingRecords && stakingRecords.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="font-semibold text-slate-900 dark:text-white">
-                  Tus Stakings:
-                </h4>
-                {stakingRecords.map((staking) => (
-                  <div
-                    key={staking.id}
-                    className="flex items-center justify-between p-3 bg-slate-100 dark:bg-white/20 backdrop-blur-sm rounded-lg border border-slate-300 dark:border-white/30"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-slate-900 dark:text-white truncate">
-                        {staking.amount} CMPX
-                      </p>
-                      <p className="text-sm text-slate-600 dark:text-white/80 wrap-break-word">
-                        {staking.status === "active"
-                          ? `${Math.ceil((new Date(staking.end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24))} días restantes`
-                          : `Completado (+${Math.round((staking.amount * staking.apy) / 100)} CMPX)`}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0 ml-2">
-                      <Badge
-                        variant={
-                          staking.status === "active" ? "default" : "secondary"
-                        }
-                        className={
-                          staking.status === "active"
-                            ? "bg-blue-500/80 text-white"
-                            : "bg-green-500/80 text-white"
-                        }
-                      >
-                        {staking.status === "active" ? "Activo" : "Completado"}
-                      </Badge>
-                      {staking.status === "active" &&
-                        new Date(staking.end_date) <= new Date() && (
-                          <Button
-                            size="sm"
-                            className="ml-2 bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => completeStaking(staking.id)}
-                          >
-                            Reclamar
-                          </Button>
-                        )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!hasActiveStaking && balance.cmpxBalance >= 50 && (
-              <Button
-                onClick={() => startStaking(Math.min(100, balance.cmpxBalance))}
-                className="w-full bg-purple-600/80 hover:bg-purple-700/80 text-white border-purple-400/30"
-                variant="outline"
-              >
-                🔒 Iniciar Staking ({Math.min(100, balance.cmpxBalance)} CMPX
-                por 30 días)
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      {/* RONDA 29 (bloque B, punto 1): la tarjeta de Staking salía
+          entera — prometía +10% en 30 días (100 CMPX → 110 CMPX),
+          listaba "Tus Stakings" (el demo de 500 CMPX activo) y tenía
+          el botón "Iniciar Staking". El staking llega con la
+          blockchain (próximamente): la información vive en la tarjeta
+          GTK de /tokens y en el modal informativo (StakingModal). */}
 
       {/* Referidos */}
       <Card className="bg-white dark:bg-white/5 backdrop-blur-xl border border-slate-200 dark:border-white/15 shadow-xl rounded-2xl">
@@ -905,7 +812,7 @@ export function TokenDashboard({
             </div>
 
             <div className="text-xs text-slate-500 dark:text-white/60 text-center">
-              ⚠️ Los NFTs se activarán en blockchain en Q2 2026. Actualmente en
+              ⚠️ Los NFTs en blockchain llegarán próximamente. Actualmente en
               preparación.
             </div>
           </div>
@@ -952,7 +859,10 @@ export function TokenDashboard({
       )}
 
       {/* AI Token Chat */}
-      <TokenAiChat />
+      {/* RONDA 29 (bloque B, punto 4): el asistente recibe el saldo
+          REAL de esta página (misma fuente que el panel superior) y
+          lo da con cifra cuando le preguntan por el saldo. */}
+      <TokenAiChat cmpxBalance={totalCMPX} gtkBalance={balance.gtkBalance} />
 
       {/* Botón de actualizar */}
       <div className="text-center">

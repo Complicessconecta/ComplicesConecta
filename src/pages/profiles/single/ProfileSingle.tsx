@@ -565,9 +565,10 @@ const ProfileSingle: FC = () => {
   // Ronda 8 (punto 14): el temporizador que alternaba la etiqueta del
   // chip (Cuenta ↔ DEMO/nombre) cada 4-6 s SIN interacción del usuario
   // se eliminó: era la causa de que la etiqueta alternara entre
-  // capturas consecutivas de la MISMA cuenta/sesión. Ahora la etiqueta
-  // es determinista: "Cuenta" solo al pasar el cursor; si no, "DEMO"
-  // en demo o el nombre en sesión real.
+  // capturas consecutivas de la MISMA cuenta/sesión. Ronda 29 (bloque
+  // D): la etiqueta ya no es "DEMO"/nombre — el botón del menú de
+  // cuenta dice siempre "Cuenta" (la única marca demo que queda es la
+  // barra del encabezado en ProfileLayout).
   // Estados para funcionalidades blockchain
   const [tokenBalances, setTokenBalances] = useState(() => ({
     cmpx: "0",
@@ -1244,14 +1245,12 @@ const ProfileSingle: FC = () => {
     "Usuario", // Fallback genérico, no nombre específico
   );
 
-  // Ronda 9 (stream A, Cuenta/DEMO): la etiqueta del chip es
-  // CONSTANTE — "DEMO" en demo o el nombre en sesión real. Antes
-  // dependía del hover (`accountChipHovered`: "Cuenta" al pasar el
-  // cursor) y en táctil el hover se quedaba pegado al abrir el menú,
-  // así que la etiqueta cambiaba según el estado del menú y la ruta
-  // (ronda 8: "DEMO" con menú cerrado, "Cuenta" con menú abierto o
-  // en /profile-couple). Sin hover no hay dependencia.
-  const accountChipLabel = isDemoProfile ? "DEMO" : displayName;
+  // RONDA 29 (bloque D): el botón del menú de cuenta decía "DEMO" en
+  // demo — una marca redundante (la única marca que queda es la barra
+  // del encabezado en ProfileLayout). El botón ABRE el menú de cuenta
+  // ("Ver Mi Perfil" / "Cerrar Sesión"), así que dice lo que hace:
+  // "Cuenta", en demo y en real. Antes era `accountChipLabel` ("DEMO"
+  // en demo o el nombre en sesión real, ronda 9).
 
   // Foto principal de Sofía (28, demo single): si el avatar viene vacío
   // o apunta al asset local roto `img/demo-single-avatar.jpg` (no existe
@@ -1426,11 +1425,9 @@ const ProfileSingle: FC = () => {
                     {displayName}
                   </h2>
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
-                    {isDemoProfile && (
-                      <Badge className="rounded-full bg-yellow-500/15 text-yellow-800 border border-yellow-500/50 dark:bg-yellow-500/20 dark:text-yellow-200 dark:border-yellow-400/40 px-2.5 py-1 text-[11px] shadow-lg shadow-yellow-500/20 backdrop-blur-md">
-                        DEMO
-                      </Badge>
-                    )}
+                    {/* RONDA 29 (bloque D): sin chip DEMO junto al
+                        nombre — la única marca que queda es la barra
+                        del encabezado (ProfileLayout). */}
                     <Badge className="rounded-full bg-slate-900/5 text-slate-800 border border-slate-300 dark:bg-white/10 dark:text-white/90 dark:border-white/20 px-2.5 py-1 text-[11px] shadow-lg shadow-purple-500/10 backdrop-blur-md">
                       <span className="font-semibold">ID:</span>
                       <span className="ml-1 font-mono">
@@ -1595,13 +1592,13 @@ const ProfileSingle: FC = () => {
                       onReport={() => setShowReportDialog(true)}
                     />
 
-                    {/* Botón único (Demo/Nombre ↔ Cuenta) con menú */}
+                    {/* Botón único (Cuenta) con menú */}
                     {isOwnProfile && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button className="bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-4 py-2 rounded-full shadow-lg shadow-purple-500/30">
                             <span className="flex items-center gap-2">
-                              {accountChipLabel}
+                              Cuenta
                             </span>
                           </Button>
                         </DropdownMenuTrigger>
@@ -1631,7 +1628,7 @@ const ProfileSingle: FC = () => {
                           className="min-w-[180px] bg-white text-slate-900 border-slate-200 shadow-xl dark:bg-slate-900 dark:text-white dark:border-white/15"
                         >
                           <DropdownMenuLabel className="text-slate-900 dark:text-white">
-                            {accountChipLabel}
+                            Cuenta
                           </DropdownMenuLabel>
                           <DropdownMenuItem
                             className="hover:bg-slate-100 focus:bg-slate-100 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:focus:text-white cursor-pointer"
@@ -1791,11 +1788,8 @@ const ProfileSingle: FC = () => {
                 <CardTitle className="text-slate-900 dark:text-white flex items-center gap-2">
                   <Wallet className="w-5 h-5 text-purple-400" />
                   Blockchain & NFTs
-                  {isDemoMode() && (
-                    <Badge className="bg-yellow-500/15 text-yellow-800 border-yellow-500/50 dark:bg-yellow-500/20 dark:text-yellow-300 dark:border-yellow-400/30 text-xs">
-                      DEMO
-                    </Badge>
-                  )}
+                  {/* RONDA 29 (bloque D): sin badge DEMO — la única marca
+                      que queda es la barra del encabezado (ProfileLayout). */}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 md:p-10 space-y-4">
@@ -2295,7 +2289,7 @@ const ProfileSingle: FC = () => {
           )}
 
           {/* Sobre mí - modelo del video (espejo de pareja, 1 usuario) */}
-          <SingleAboutSection member={singleAbout} isDemoMode={singleIsDemo} />
+          <SingleAboutSection member={singleAbout} />
 
           {/* Preferencias */}
           <SinglePreferencesSection

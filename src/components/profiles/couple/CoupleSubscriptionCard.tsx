@@ -38,8 +38,9 @@ export const CoupleSubscriptionCard: React.FC<CoupleSubscriptionCardProps> = ({
   onManage,
 }) => {
   const planLabel = isPremium || isDemoMode ? "Premium" : "Gratuito";
-  const validityLabel =
-    validUntil ?? (isDemoMode ? "Demo" : "Sin fecha registrada");
+  // RONDA 29 (bloque D): la vigencia sin fecha no dice "Demo" — la
+  // única marca que queda es la barra del encabezado (ProfileLayout).
+  const validityLabel = validUntil ?? "Sin fecha registrada";
 
   return (
     <Card className="bg-white dark:bg-white/10 backdrop-blur-md border-slate-200 dark:border-white/20 text-slate-900 dark:text-white">
@@ -47,11 +48,8 @@ export const CoupleSubscriptionCard: React.FC<CoupleSubscriptionCardProps> = ({
         <CardTitle className="text-slate-900 dark:text-white flex items-center gap-2">
           <Crown className="w-5 h-5 text-yellow-400" />
           Suscripción
-          {isDemoMode && (
-            <Badge className="bg-yellow-500/20 text-yellow-800 border-yellow-500/40 dark:text-yellow-300 dark:border-yellow-400/30 text-xs">
-              DEMO
-            </Badge>
-          )}
+          {/* RONDA 29 (bloque D): sin badge DEMO — la única marca que
+              queda es la barra del encabezado (ProfileLayout). */}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

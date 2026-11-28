@@ -28,7 +28,7 @@ const AIControlCenter: React.FC = () => {
             <p className="text-sm md:text-base text-white/75 max-w-2xl mx-auto">
               Aquí puedes hablar con la IA Local de CómplicesConecta, entender
               cómo funciona la seguridad forense de tus tokens y contratos, y
-              resolver dudas antes de firmar o invertir.
+              resolver dudas antes de firmar un contrato.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 mt-2">

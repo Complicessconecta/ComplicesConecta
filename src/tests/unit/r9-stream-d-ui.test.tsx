@@ -178,7 +178,11 @@ describe("punto 2: selector de cuentas demo en /demo", () => {
     ) as { id: string };
     expect(demoUser.id).toBe(testr7.userId);
     await waitFor(
-      () => expect(mockNavigate).toHaveBeenCalledWith("/profile-single"),
+      () =>
+        // Ronda 29 (bloque F): la entrada navega con `replace: true`.
+        expect(mockNavigate).toHaveBeenCalledWith("/profile-single", {
+          replace: true,
+        }),
       { timeout: 3000 },
     );
   });

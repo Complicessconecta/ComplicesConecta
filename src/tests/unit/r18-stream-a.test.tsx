@@ -276,13 +276,17 @@ beforeEach(() => {
 /* ------------------------------------------------------------------ */
 /* B1/B2 con el fix: el loader aparece de inmediato, /demo no se      */
 /* retiene (el toast sí se mostró: es el síntoma del dispositivo).    */
+/* RONDA 29 (bloque G): "Explorar" ya no navega directo — abre el    */
+/* modal de propósito del demo; la navegación pide el "Entendido,     */
+/* explorar" del modal. El pin sigue siendo el mismo (loader          */
+/* inmediato + /demo fuera), con un paso intermedio.                  */
 /* ------------------------------------------------------------------ */
 describe("ronda 18 stream A: /demo no retiene la vista tras Explorar", () => {
   it.each([
     ["single", "Explorar como Single", "/profile-single", "Perfil single"],
     ["couple", "Explorar como Pareja", "/profile-couple", "Perfil pareja"],
   ])(
-    "B1/B2 (%s): loader inmediato y /demo fuera tras el tap",
+    "B1/B2 (%s): loader inmediato y /demo fuera tras confirmar el modal",
     async (_type, buttonLabel, _to, toMarker) => {
       const { Target, resolve } = makeHungTarget();
       const { container, root } = await mountDemo(Target);
@@ -300,6 +304,19 @@ describe("ronda 18 stream A: /demo no retiene la vista tras Explorar", () => {
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({ title: "🎭 Modo Demo Activado" }),
         );
+        // Ronda 29 (bloque G): el tap abre el modal de propósito
+        // (portal Radix, fuera de `container`: se pulsa con
+        // `screen`, no con clickButton); "Entendido, explorar"
+        // navega al perfil con replace (bloque F).
+        expect(
+          await screen.findByText("Estás entrando a la versión demo", {}, {
+            timeout: 5000,
+          }),
+        ).toBeTruthy();
+        screen
+          .getByRole("button", { name: "Entendido, explorar" })
+          .click();
+        await sleep(50);
         // Pero /demo ya no está: loader inmediato, vista vieja fuera.
         expect(container.innerHTML).not.toContain("Modo Demo");
         expect(container.innerHTML).not.toContain(buttonLabel);

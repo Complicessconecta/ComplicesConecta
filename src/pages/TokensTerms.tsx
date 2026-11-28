@@ -302,7 +302,7 @@ export default function TokensTerms() {
                     </li>
                     <li>Cambios en el valor o utilidad de los tokens</li>
                     <li>
-                      Decisiones de inversión basadas en la posesión de tokens
+                      Decisiones tomadas con base en la posesión de tokens
                     </li>
                     <li>Problemas técnicos fuera de nuestro control</li>
                   </ul>

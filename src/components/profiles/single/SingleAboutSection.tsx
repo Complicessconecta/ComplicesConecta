@@ -28,7 +28,6 @@ export interface SingleAboutMember {
 
 interface SingleAboutSectionProps {
   member: SingleAboutMember;
-  isDemoMode?: boolean;
 }
 
 /**
@@ -40,7 +39,6 @@ interface SingleAboutSectionProps {
  */
 export const SingleAboutSection: React.FC<SingleAboutSectionProps> = ({
   member,
-  isDemoMode = false,
 }) => {
   const rows: Array<[string, string]> = [
     ["Altura", member.details.height ?? ""],
@@ -58,11 +56,8 @@ export const SingleAboutSection: React.FC<SingleAboutSectionProps> = ({
         <CardTitle className="text-slate-900 dark:text-white flex items-center gap-2">
           <User className="w-5 h-5 text-fuchsia-400" />
           Sobre mí
-          {isDemoMode && (
-            <Badge className="bg-yellow-500/20 text-yellow-800 border-yellow-500/40 dark:bg-yellow-500/20 dark:text-yellow-300 dark:border-yellow-400/30 text-xs">
-              DEMO
-            </Badge>
-          )}
+          {/* RONDA 29 (bloque D): sin badge DEMO — la única marca que
+              queda es la barra del encabezado (ProfileLayout). */}
         </CardTitle>
       </CardHeader>
       <CardContent>

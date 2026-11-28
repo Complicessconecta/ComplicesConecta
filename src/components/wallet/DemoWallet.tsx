@@ -4,7 +4,6 @@
 // Descripción: Componente de wallet para perfiles demo
 
 import { useEffect, useMemo, useState } from "react";
-import { safeOpenUrl } from "@/utils/safeOpenUrl";
 import {
   Card,
   CardContent,
@@ -19,9 +18,7 @@ import {
   Image as ImageIcon,
   Crown,
   Sparkles,
-  TrendingUp,
   Lock,
-  ExternalLink,
   X,
 } from "lucide-react";
 import {
@@ -91,7 +88,6 @@ export function DemoWallet({
   const [walletConnected, setWalletConnected] = useState(false);
   const [walletAddress, setWalletAddress] = useState("0x1234...5678");
   const [balance, setBalance] = useState("0.00");
-  const [showPolygonModal, setShowPolygonModal] = useState(false);
   const [selectedNft, setSelectedNft] = useState<DemoNFT | null>(null);
   const { toast } = useToast();
 
@@ -290,12 +286,6 @@ export function DemoWallet({
       isPremium: true,
     },
   ];
-  // Staking derivado del GTK canónico (20% bloqueado, como en useTokens;
-  // rewards al 35% APY sobre lo bloqueado). Antes eran fijos 500/175 GTK
-  // aunque el balance fuera otro.
-  const gtkStaked = Math.round(canonical.gtk * 0.2);
-  const gtkRewards = Math.round(gtkStaked * 0.35);
-
   const rarityColors = {
     common: "from-gray-500 to-gray-600",
     rare: "from-blue-500 to-blue-600",
@@ -346,13 +336,16 @@ export function DemoWallet({
 
   return (
     <div className="space-y-6">
-      {/* Ronda 28 — banner persistente del crédito de bienvenida
-          +50 CMPX: si el toast no se mostró, el usuario VE su
-          crédito aquí, en la billetera, hasta descartarlo. Solo
-          aparece si la marca persistente sigue presente tras la
-          ventana del toast; nunca duplica un toast mostrado y nunca
-          en reentrada o anonymous (ver WelcomeCreditBanner). */}
-      <WelcomeCreditBanner />
+      {/* Ronda 29 — banner persistente del crédito de bienvenida
+          +50 CMPX: GARANTÍA PRIMARIA. El banner lee su propio
+          registro del aviso (`cc_demo_welcome_notice_v1`), distinto
+          del token de intento del toast: un toast invisible ya no
+          puede devorarlo (ronda 28: ni toast ni banner). Solo
+          aparece si el registro sigue presente y fresco tras la
+          ventana del toast, y nunca duplica un toast que sí se
+          mostró (sonda en el DOM) ni en reentrada o anonymous
+          (ver WelcomeCreditBanner). */}
+      <WelcomeCreditBanner accountType={accountType} />
       {/* Header de Wallet */}
       {/* Ronda 15 (stream C): el gradiente era translúcido
           (`from-purple-900/40 to-blue-900/40`): en tema claro el fondo
@@ -366,10 +359,7 @@ export function DemoWallet({
             <div className="p-2 bg-linear-to-r from-purple-500 to-blue-600 rounded-lg">
               <Wallet className="h-6 w-6 text-white" />
             </div>
-            Wallet Demo
-            <Badge className="ml-2 bg-yellow-500/20 text-yellow-200 border-yellow-400/40">
-              DEMO MODE
-            </Badge>
+            Wallet
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -379,7 +369,7 @@ export function DemoWallet({
               className="w-full bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold"
             >
               <Wallet className="mr-2 h-4 w-4" />
-              Conectar Wallet Demo
+              Conectar Wallet
             </Button>
           ) : (
             <div className="space-y-3">
@@ -446,7 +436,7 @@ export function DemoWallet({
                   <p className="text-xs text-white/60">
                     {token.type === "cmpx"
                       ? "Token de consumo"
-                      : "Token de inversión"}
+                      : "Token de recompensas"}
                   </p>
                 </div>
               </div>
@@ -485,7 +475,7 @@ export function DemoWallet({
                 ? "Inicia sesión demo para mintear"
                 : mintLimitReached
                   ? `Límite demo alcanzado: ya minteaste ${DEMO_MINT_LIMIT} NFTs`
-                  : `Mintear un NFT demo (${mintedNftCount}/${DEMO_MINT_LIMIT} minteados)`
+                  : `Mintear un NFT (${mintedNftCount}/${DEMO_MINT_LIMIT} minteados)`
             }
             className="w-full mb-4 bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold disabled:opacity-50"
             type="button"
@@ -493,7 +483,7 @@ export function DemoWallet({
             <Sparkles className="mr-2 h-4 w-4" />
             {mintLimitReached
               ? `Límite demo alcanzado (${mintedNftCount}/${DEMO_MINT_LIMIT})`
-              : `Mintear NFT Demo (${mintedNftCount}/${DEMO_MINT_LIMIT})`}
+              : `Mintear NFT (${mintedNftCount}/${DEMO_MINT_LIMIT})`}
           </Button>
           {/* La rejilla no puede desbordar el viewport (ronda 8, punto
               3): cada tarjeta es `min-w-0` para que el contenido (fila de
@@ -565,10 +555,11 @@ export function DemoWallet({
                           {nft.value} CMPX
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 text-xs text-white/60">
-                        <TrendingUp className="h-3 w-3 text-green-400" />
-                        <span>+{Math.floor(Math.random() * 20) + 5}%</span>
-                      </div>
+                      {/* Ronda 29 (hallazgo Stream B): el "+X%" era
+                          `Math.random() * 20 + 5` por render (un
+                          rendimiento inventado distinto en cada
+                          pintado, +5% a +24%): copy deshonesto, se
+                          elimina sin sustituto. */}
                     </div>
                   </div>
                 </div>
@@ -578,113 +569,28 @@ export function DemoWallet({
         </CardContent>
       </Card>
 
-      {/* Staking Info */}
+      {/* RONDA 29 (cierre, bloque B): la tarjeta "Staking Activo"
+          prometía rendimiento en la billetera del perfil (GTK
+          bloqueado, "Rewards acumulados" al 35%, liberación Ene 2027)
+          aunque el badge "35% APY" ya se había quitado: el staking
+          llega con la blockchain (próximamente). Sin staking activo,
+          sin rewards, sin fecha de liberación. */}
       <Card className="bg-linear-to-br from-purple-900 to-blue-900 backdrop-blur-xl border-white/20 shadow-2xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-3 text-white">
             <div className="p-2 bg-linear-to-r from-green-500 to-teal-600 rounded-lg">
-              <TrendingUp className="h-6 w-6 text-white" />
+              <Lock className="h-6 w-6 text-white" />
             </div>
-            Staking Activo
+            Staking · Próximamente
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="p-4 bg-white/10 rounded-lg border border-white/20">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-yellow-400" />
-                <span className="text-sm text-white/80">GTK Staking</span>
-              </div>
-              <Badge className="bg-green-500/20 text-green-200 border-green-400/40">
-                35% APY
-              </Badge>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-white/60">Tokens bloqueados</span>
-                <span className="font-semibold text-white">
-                  {gtkStaked} GTK
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-white/60">Duración</span>
-                <span className="font-semibold text-white">365 días</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-white/60">Rewards acumulados</span>
-                <span className="font-semibold text-green-400">
-                  {gtkRewards} GTK
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-white/60">Fecha de liberación</span>
-                <span className="font-semibold text-white">Ene 2027</span>
-              </div>
-            </div>
-          </div>
-          <Button
-            onClick={() => setShowPolygonModal(true)}
-            className="w-full bg-linear-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white font-semibold"
-          >
-            <ExternalLink className="mr-2 h-4 w-4" />
-            Ver en PolygonScan
-          </Button>
+          <p className="text-sm text-white/80">
+            El staking llegará próximamente, cuando se active la blockchain. Hoy
+            no hay ningún staking activo ni rendimiento vigente.
+          </p>
         </CardContent>
       </Card>
-
-      {/* Modal PolygonScan Demo */}
-      {showPolygonModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-linear-to-br from-purple-900 via-purple-800 to-blue-900 border border-purple-500/30 rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <ExternalLink className="w-5 h-5 text-green-400" />
-                PolygonScan Demo
-              </h3>
-              <button
-                onClick={() => setShowPolygonModal(false)}
-                className="text-white/60 hover:text-white transition-colors"
-                aria-label="Cerrar modal"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="space-y-4">
-              <div className="bg-yellow-500/20 border border-yellow-500/40 rounded-lg p-4">
-                <p className="text-yellow-200 text-sm font-medium">
-                  ⚠️ Modo Demo Activado
-                </p>
-                <p className="text-yellow-100/80 text-xs mt-2">
-                  Esta es una wallet demo con datos simulados. Para ver
-                  transacciones reales en PolygonScan, necesitas:
-                </p>
-                <ul className="text-yellow-100/80 text-xs mt-2 space-y-1 list-disc list-inside">
-                  <li>Conectar tu wallet real de MetaMask</li>
-                  <li>Estar en modo producción (no demo)</li>
-                  <li>Haber realizado transacciones reales en Polygon</li>
-                </ul>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => setShowPolygonModal(false)}
-                  className="flex-1 bg-white/10 hover:bg-white/20 text-white"
-                >
-                  Entendido
-                </Button>
-                <Button
-                  onClick={() => {
-                    safeOpenUrl("https://polygonscan.com");
-                    setShowPolygonModal(false);
-                  }}
-                  className="flex-1 bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-                >
-                  Visitar PolygonScan
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal Detalle NFT Demo */}
       {selectedNft && (

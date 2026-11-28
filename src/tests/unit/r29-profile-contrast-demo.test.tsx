@@ -220,7 +220,10 @@ describe("r29 perfil pareja: contraste + una sola marca DEMO", () => {
   test("fila de iconos: engranaje y corona tienen fondo de contraste", async () => {
     const { container } = renderCoupleScreen();
     await waitFor(
-      () => expect(screen.getByText("ID: CC-DEMO-001")).toBeTruthy(),
+      () =>
+        expect(screen.getAllByText("Carmen & Roberto").length).toBeGreaterThan(
+          0,
+        ),
       { timeout: 5000 },
     );
 
@@ -242,13 +245,20 @@ describe("r29 perfil pareja: contraste + una sola marca DEMO", () => {
   test("una sola marca DEMO: queda solo la barra del encabezado", async () => {
     renderCoupleScreen();
     await waitFor(
-      () => expect(screen.getByText("ID: CC-DEMO-001")).toBeTruthy(),
+      () =>
+        expect(screen.getAllByText("Carmen & Roberto").length).toBeGreaterThan(
+          0,
+        ),
       { timeout: 5000 },
     );
 
     // La única marca que queda: el chip del encabezado (ProfileLayout).
     expect(screen.getByText(/Demo User/)).toBeTruthy();
     expect(screen.getByText("Modo demostración")).toBeTruthy();
+    // Ronda 30 (stream D): la línea "ID: CC-DEMO-001" ya no se
+    // renderiza en demo (el dato se conserva como clave); el chip del
+    // encabezado es la única marca.
+    expect(screen.queryByText("ID: CC-DEMO-001")).toBeNull();
     // Ninguna otra etiqueta DEMO en mayúsculas en toda la pantalla:
     // ni el botón grande (ahora "Cuenta"), ni badges de "Sobre
     // nosotros", "Suscripción" o "Blockchain & NFTs de Pareja".
@@ -265,7 +275,10 @@ describe("r29 perfil pareja: contraste + una sola marca DEMO", () => {
   test("sin APY ni 'Token de inversión' en el perfil de pareja", async () => {
     renderCoupleScreen();
     await waitFor(
-      () => expect(screen.getByText("ID: CC-DEMO-001")).toBeTruthy(),
+      () =>
+        expect(screen.getAllByText("Carmen & Roberto").length).toBeGreaterThan(
+          0,
+        ),
       { timeout: 5000 },
     );
     expect(screen.queryByText(/APY/)).toBeNull();

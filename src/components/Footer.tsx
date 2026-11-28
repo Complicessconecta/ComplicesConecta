@@ -79,7 +79,7 @@ export const Footer = () => {
                   to="/careers"
                   className="text-background/80 hover:text-primary transition-colors"
                 >
-                  Carrera
+                  Únete al equipo
                 </Link>
               </li>
               <li>
@@ -87,7 +87,7 @@ export const Footer = () => {
                   to="/blog"
                   className="text-background/80 hover:text-primary transition-colors"
                 >
-                  Blog
+                  Guías
                 </Link>
               </li>
               <li>

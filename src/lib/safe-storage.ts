@@ -37,6 +37,110 @@ interface LocalStorageOptions {
 }
 
 /**
+ * Ronda 30 (stream TEAM) — aceptación del modelo de moderación
+ * voluntaria y solicitudes de equipo guardadas en local.
+ *
+ * La aceptación ("Acepto los términos del modelo de moderación
+ * voluntaria", formulario /careers) se registra con marca de tiempo y
+ * versión de los Términos en `cc_moderator_terms_acceptance_v1`
+ * (clave nueva, sin colisiones: no existe ninguna `cc_moderator_*`).
+ * Las solicitudes de equipo que no se pueden insertar en Supabase
+ * (visitante anónimo: la RLS de `career_applications` exige
+ * `auth.uid() = user_id`) se guardan en
+ * `cc_career_applications_v1` para no perderlas — ver Careers.tsx.
+ */
+
+/** Aceptación del modelo de moderación voluntaria (clave nueva). */
+export const MODERATOR_TERMS_ACCEPTANCE_KEY =
+  "cc_moderator_terms_acceptance_v1";
+
+export interface ModeratorTermsAcceptance {
+  /** ISO de cuándo se aceptó. */
+  acceptedAt: string;
+  /** Versión de los Términos aceptada (p. ej. "v3.5.0"). */
+  termsVersion: string;
+}
+
+/** Registra la aceptación del modelo de moderación voluntaria. */
+export function recordModeratorTermsAcceptance(
+  termsVersion: string,
+): ModeratorTermsAcceptance {
+  const record: ModeratorTermsAcceptance = {
+    acceptedAt: new Date().toISOString(),
+    termsVersion,
+  };
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(
+        MODERATOR_TERMS_ACCEPTANCE_KEY,
+        JSON.stringify(record),
+      );
+    }
+  } catch {
+    // localStorage bloqueado: la solicitud ya se guardó por su vía;
+    // no romper el flujo por el registro de aceptación.
+  }
+  return record;
+}
+
+/** Lee la aceptación registrada del modelo de moderación, si existe. */
+export function readModeratorTermsAcceptance(): ModeratorTermsAcceptance | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(MODERATOR_TERMS_ACCEPTANCE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      typeof (parsed as ModeratorTermsAcceptance).acceptedAt === "string" &&
+      typeof (parsed as ModeratorTermsAcceptance).termsVersion === "string"
+    ) {
+      return parsed as ModeratorTermsAcceptance;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Solicitudes de equipo guardadas en local (respaldo sin sesión). */
+export const CAREER_APPLICATIONS_KEY = "cc_career_applications_v1";
+
+export interface CareerApplicationLocal {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  domicilio: string | null;
+  puesto: string;
+  experiencia: string;
+  referencias: string | null;
+  expectativas: string;
+  cv_url: string | null;
+  user_agent: string;
+  status: string;
+  created_at: string;
+}
+
+/** Añade una solicitud de equipo al registro local. Devuelve false si no se pudo guardar. */
+export function saveCareerApplicationLocal(
+  application: CareerApplicationLocal,
+): boolean {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    const raw = window.localStorage.getItem(CAREER_APPLICATIONS_KEY);
+    const list: CareerApplicationLocal[] = raw
+      ? (JSON.parse(raw) as CareerApplicationLocal[])
+      : [];
+    list.push(application);
+    window.localStorage.setItem(CAREER_APPLICATIONS_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Lee un valor de localStorage de forma segura
  *
  * @param key - Clave del valor a leer

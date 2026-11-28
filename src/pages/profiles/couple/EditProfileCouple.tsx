@@ -52,7 +52,8 @@ const EditProfileCouple = () => {
   // esa lista.
   const DEMO_COUPLE_BIO =
     "Una pareja aventurera que busca nuevas experiencias y conexiones auténticas.";
-  const DEMO_PARTNER_BIO = "Usuario de demostración.";
+  const DEMO_PARTNER_BIO =
+    "Me encantan los viajes, la buena comida y conocer gente nueva.";
   const DEMO_COUPLE_PUBLIC_IMAGES = [
     "/assets/people/couple/c1.jpg",
     "/assets/people/couple/c2.jpg",

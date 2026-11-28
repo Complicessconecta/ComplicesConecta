@@ -2,8 +2,8 @@
  * Ronda 16, stream A — bloqueador 1 del test dirigido de la ronda 15
  * (2026-11-26 04:22–04:41 CST, navegador del teléfono de Wacko, 886 px,
  * veredicto DO NOT MERGE): en el perfil single (Sofía), tema claro, el
- * aviso al pie de la wallet demo — "Esta es una wallet demo con datos
- * mock para familiarizarte con el ecosistema. En producción, podrás
+ * aviso al pie de la wallet — "Explora tu wallet y familiarízate con
+ * el ecosistema. En producción, podrás
  * conectar tu wallet real de MetaMask…" — se veía BLANCO sobre el fondo
  * pálido de la página, casi ilegible.
  *
@@ -85,7 +85,7 @@ const hasBareClass = (el: Element | null, cls: string) =>
 /** Las dos líneas del aviso al pie de la wallet demo. */
 const footerLines = () => ({
   line1: screen.getByText(
-    /Esta es una wallet demo con datos mock para familiarizarte/,
+    /Explora tu wallet y familiarízate con el ecosistema/,
   ),
   line2: screen.getByText(
     /En producción, podrás conectar tu wallet real de MetaMask/,

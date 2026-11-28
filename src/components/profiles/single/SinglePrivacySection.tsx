@@ -124,15 +124,16 @@ const ROWS: Array<{
   // /settings → Privacidad (las mismas claves del almacén
   // privacy_settings) también aquí, para que el control exista
   // donde el usuario lo busca en su perfil.
+  // RONDA 30 (bloque H, P-7): `show_distance` YA NO es fila aquí —
+  // el control único vive en /settings → Privacidad (fuente de
+  // verdad `app_settings:<userId>` / `profiles.privacy_settings`).
+  // El campo SE CONSERVA en la interfaz y en DEFAULT_PRIVACY: el
+  // valor guardado antes sigue en el almacén y saveAll lo reescribe
+  // tal cual al guardar otro ajuste, sin borrarlo ni resetearlo.
   {
     key: "show_online_status",
     label: "Mostrar estado en línea",
     description: "Que otros vean cuándo estás en línea.",
-  },
-  {
-    key: "show_distance",
-    label: "Mostrar distancia",
-    description: "Mostrar tu distancia aproximada en tu perfil.",
   },
   {
     key: "show_age",

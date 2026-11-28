@@ -204,7 +204,17 @@ const EditProfileSingle = lazy(
 const EditProfileCouple = lazy(
   () => import("@/pages/profiles/couple/EditProfileCouple"),
 );
-const Feed = lazyWithDefault(() => import("@/pages/Feed"));
+// RONDA 30 (stream L): /feed ya NO es un `lazy` pelado. El chunk se
+// quedaba colgado sin cota y el PageLoader ("Cargando...") no tenía
+// salida (test dirigido ronda 29, 2026-11-28 10:39 CST: >15 s en
+// "Cargando..." incluso tras recargar, sesión Pareja). Misma
+// exposición al retry perdido del Suspense que /profiles (ronda 27)
+// y /ai-help (ronda 28). ImperativeLazyRoute carga el chunk con tope
+// de 15 s y error con Reintentar; el importador es const a nivel de
+// módulo (identidad estable), igual que importProfilesChunk e
+// importAiHelpChunk. No hay const lazy de Feed: se importa inline
+// en la ruta.
+const importFeedChunk = () => import("@/pages/Feed");
 const VideoChat = lazyWithDefault(() => import("@/pages/VideoChat"));
 const VIPEvents = lazyWithDefault(() => import("@/pages/VIPEvents"));
 const VirtualGifts = lazyWithDefault(() => import("@/pages/VirtualGifts"));
@@ -313,7 +323,18 @@ const App = () => {
                               />
                               <Route path="/demo" element={<Demo />} />
                               <Route path="/faq" element={<FAQ />} />
-                              <Route path="/feed" element={<Feed />} />
+                              <Route
+                                path="/feed"
+                                element={
+                                  <ImperativeLazyRoute
+                                    importer={importFeedChunk}
+                                    chunkName="pages-feed"
+                                    errorTitle="No se pudo cargar el feed"
+                                    fallbackPath="/"
+                                    fallbackLabel="Volver al inicio"
+                                  />
+                                }
+                              />
                               <Route
                                 path="/profiles"
                                 element={

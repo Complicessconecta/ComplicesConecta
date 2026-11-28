@@ -1210,9 +1210,9 @@ function ProfileCouple() {
             profile_id: "CC-DEMO-001",
             couple_name: "Carmen & Roberto",
             username: "@pareja_demo",
-            location: "Ciudad Demo",
+            location: "Ciudad de México",
             couple_bio:
-              "Perfil de demostración. Regístrate para crear tu perfil real.",
+              "Una pareja aventurera que busca nuevas experiencias y conexiones auténticas.",
             is_verified: false,
             is_premium: false,
             relationship_type: "Otro" as any,
@@ -1222,14 +1222,16 @@ function ProfileCouple() {
             partner1_last_name: "",
             partner1_age: DEMO_COUPLE_CARMEN_ROBERTO.partner1.age,
             partner1_gender: "female" as const,
-            partner1_bio: "Usuario de demostración.",
+            partner1_bio:
+              "Me encantan los viajes, la buena comida y conocer gente nueva.",
             partner2_id: "demo-partner-2",
             partner2_first_name: "Roberto",
             partner2_last_name: "",
             partner2_age: DEMO_COUPLE_CARMEN_ROBERTO.partner2.age,
             partner2_gender: "male",
             partner2_interested_in: "female",
-            partner2_bio: "Usuario de demostración.",
+            partner2_bio:
+              "Me encantan los viajes, la buena comida y conocer gente nueva.",
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };
@@ -1606,9 +1608,17 @@ function ProfileCouple() {
               <p className="profile-header-username">
                 {profile.username || "@pareja_love"}
               </p>
-              <p className="text-sm text-slate-500 dark:text-white/60">
-                ID: {profile.profile_id || "CC-2025-002"}
-              </p>
+              {/* Ronda 30 (stream D, dedupe DEMO): en demo la línea
+                  "ID: CC-DEMO-001" era la 2.ª marca DEMO del perfil
+                  (la única es el chip "Demo User" del encabezado).
+                  El dato profile_id se CONSERVA (fallback de userId
+                  en privacidad / país); solo se oculta su render en
+                  demo. En real sigue mostrándose. */}
+              {!isDemoMode && (
+                <p className="text-sm text-slate-500 dark:text-white/60">
+                  ID: {profile.profile_id || "CC-2025-002"}
+                </p>
+              )}
               {isAuthenticated() && user && (
                 <p className="profile-header-email">
                   {user.email || "Usuario"}

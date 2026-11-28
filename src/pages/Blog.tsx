@@ -55,7 +55,7 @@ const Blog = () => {
           </Button>
 
           <h1 className="text-[clamp(2.25rem,4vw,3.75rem)] font-bold mb-4 leading-tight">
-            Blog ComplicesConecta
+            Guías ComplicesConecta
           </h1>
           <p className="text-xl text-white/90 max-w-2xl">
             Consejos, guias y novedades para aprovechar al maximo tu experiencia
@@ -64,7 +64,7 @@ const Blog = () => {
         </div>
       </div>
 
-      {/* Blog Posts */}
+      {/* Guías */}
       <div className="container mx-auto px-4 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {blogPosts.map((post) => (

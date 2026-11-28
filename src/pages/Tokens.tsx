@@ -329,9 +329,11 @@ export default function Tokens() {
       // nota de "próximamente" (ver el render de Staking más abajo).
       // Roadmap 2026 → 2027 por indicación de Wacko (las fechas 2026
       // ya no son realistas); son fechas objetivo, no compromisos.
+      // RONDA 30 (bloque E): el hito "Q3 2027 — IDO en
+      // Uniswap/PancakeSwap" sale del roadmap: la IDO es una promesa
+      // de inversión y la sección de inversión está oculta (PR #84).
       roadmap: [
         { phase: "Q2 2027", milestone: "Preparación y auditoría de contratos" },
-        { phase: "Q3 2027", milestone: "IDO en Uniswap/PancakeSwap" },
         { phase: "Q4 2027", milestone: "Funcionalidades blockchain completas" },
       ],
     },
@@ -356,11 +358,16 @@ export default function Tokens() {
   // ("Ventajas de la plataforma") y dos ajustes — "e inversión" fuera
   // de la descripción de Economía Dual, y "Diversificación de
   // Ingresos" retitulada porque el encabezado era de inversor.
+  // RONDA 30 (bloque E): la tarjeta "Token GTK con Potencial a Largo
+  // Plazo" sale — proyectaba valor futuro ("Si la adopción crece, la
+  // escasez puede darle valor"). Se sustituye por copy neutro
+  // descriptivo: qué es GTK, sin lenguaje de valor futuro, sin cifras
+  // ni fechas.
   const platformAdvantages = [
     {
-      title: "Token GTK con Potencial a Largo Plazo",
+      title: "GTK, el token blockchain",
       description:
-        "Suministro limitado. Si la adopción crece, la escasez puede darle valor, pero eso depende de la adopción y de la competencia: no hay apreciación garantizada. Staking próximamente, sin rendimiento prometido.",
+        "GTK es el token blockchain de la plataforma: sirve para staking y funciones en cadena cuando se active la blockchain. La cadena aún no está decidida y no hay rendimiento prometido.",
       icon: <TrendingUp className="h-6 w-6" />,
       color: "from-green-500 to-emerald-600",
     },
@@ -1035,7 +1042,7 @@ export default function Tokens() {
           <p className="mt-10 text-center text-xs text-slate-500 dark:text-white/50 max-w-2xl mx-auto">
             Aviso: las cifras, porcentajes y fechas de esta página pueden
             cambiar sin previo aviso. CMPX y GTK están en desarrollo: las
-            funciones blockchain (staking, IDO y NFTs en cadena) se activarán
+            funciones blockchain (staking y NFTs en cadena) se activarán
             próximamente.
           </p>
         </div>

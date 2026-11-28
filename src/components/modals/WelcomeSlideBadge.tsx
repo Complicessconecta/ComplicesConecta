@@ -23,6 +23,19 @@
  * propio): con "secondary", su `hover:bg-secondary/80` sobrevivía
  * al `twMerge` (grupo distinto al del fondo base) y la píldora se
  * oscurecía al pasar el cursor.
+ *
+ * RONDA 30, stream MODAL (bloque C): el fondo sube un tono
+ * (600 → 700) salvo el ámbar, que ya era excelente: el par
+ * sky-600 + blanco daba 4.10:1, por debajo del 4.5:1 de WCAG AA
+ * para texto normal, y el resto pasaba con poco margen (4.71–
+ * 5.70). Con -700 todos los pares quedan >= 5.9:1 (fucsia 6.32,
+ * violeta 7.10, azul 6.70, rojo 6.47, cielo 5.93, ámbar 8.97).
+ * El reporte en vivo (sin píldora en las diapositivas 1 y 6,
+ * píldora oscura y vacía en la 3) coincide exacto con el estado
+ * pre-r29 — en r28 las diapositivas 1 y 6 no tenían distintivo y
+ * la 3 salía negra y vacía — así que el despliegue probado no
+ * llevaba este fix; el contraste es el defecto medible que
+ * quedaba en el código.
  */
 import { Badge } from "@/components/ui/badge";
 
@@ -33,7 +46,7 @@ const BADGE_BASE =
 const SLIDE_BADGES: Record<number, { label: string; className: string }> = {
   0: {
     label: "👋 BIENVENIDO",
-    className: `${BADGE_BASE} bg-fuchsia-600 text-white border-white/40 animate-bounce`,
+    className: `${BADGE_BASE} bg-fuchsia-700 text-white border-white/40 animate-bounce`,
   },
   1: {
     label: "🎁 Recompensas",
@@ -41,23 +54,23 @@ const SLIDE_BADGES: Record<number, { label: string; className: string }> = {
   },
   2: {
     label: "BETA EXCLUSIVA",
-    className: `${BADGE_BASE} bg-violet-600 text-white border-white/40 animate-bounce`,
+    className: `${BADGE_BASE} bg-violet-700 text-white border-white/40 animate-bounce`,
   },
   3: {
     label: "⚡ PREMIUM GRATIS",
-    className: `${BADGE_BASE} bg-fuchsia-600 text-white border-white/40 ring-1 ring-white/30 animate-pulse`,
+    className: `${BADGE_BASE} bg-fuchsia-700 text-white border-white/40 ring-1 ring-white/30 animate-pulse`,
   },
   4: {
     label: "🌍 WORLD ID PRÓXIMAMENTE",
-    className: `${BADGE_BASE} bg-blue-600 text-white border-white/40 animate-bounce`,
+    className: `${BADGE_BASE} bg-blue-700 text-white border-white/40 animate-bounce`,
   },
   5: {
     label: "🛡️ LEY OLIMPIA",
-    className: `${BADGE_BASE} bg-red-600 text-white border-white/40 animate-bounce`,
+    className: `${BADGE_BASE} bg-red-700 text-white border-white/40 animate-bounce`,
   },
   6: {
     label: "🛡️ MODERACIÓN SEGURA",
-    className: `${BADGE_BASE} bg-sky-600 text-white border-white/40 animate-bounce`,
+    className: `${BADGE_BASE} bg-sky-700 text-white border-white/40 animate-bounce`,
   },
   7: {
     label: "🎯 EXPLORA TODO",

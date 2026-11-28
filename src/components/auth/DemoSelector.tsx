@@ -44,7 +44,7 @@ import {
   restoreLocalDemoSession,
   type LocalDemoAccountRecord,
 } from "@/lib/demo-registration";
-import { resolveDemoAccountType } from "@/lib/app-config";
+import { clearDemoAuth, resolveDemoAccountType } from "@/lib/app-config";
 import { ensureDemoWelcomeCredit } from "@/services/payments/WelcomeTokensService";
 
 interface DemoSelectorProps {
@@ -423,6 +423,18 @@ export const DemoSelector: React.FC<DemoSelectorProps> = ({
   const handlePurposeCreateAccount = () => {
     if (!purposeModal) return;
     setPurposeModal(null);
+    // Ronda 30, stream MODAL (bloque G1): cerrar la sesión demo
+    // ANTES de navegar. La sesión ya quedó establecida por
+    // handleDemoLogin antes de abrir el modal, y /register no es
+    // una página: App.tsx la redirige a /auth?tab=signup, donde
+    // ProtectedRoute (requireAuth={false}) rebota a /dashboard a
+    // cualquier usuario autenticado — incluido el demo. Sin cerrar
+    // la sesión, el CTA aterrizaba en /dashboard en vivo aunque el
+    // test unitario (router de pruebas con /register como marcador)
+    // pasara. clearDemoAuth es el mismo cierre que usa signOut()
+    // para la sesión demo (no toca el registro de cuentas demo
+    // locales: se puede volver a entrar al demo desde /demo).
+    clearDemoAuth();
     navigate("/register", { replace: true });
   };
 

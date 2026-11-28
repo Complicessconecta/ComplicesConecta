@@ -8,6 +8,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/cards/Card";
 import { Button } from "@/components/ui/buttons/Button";
 import { WelcomeSlideBadge } from "@/components/modals/WelcomeSlideBadge";
@@ -30,6 +32,7 @@ interface WelcomeModalProps {
 }
 
 export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [mounted, setMounted] = useState(false);
 
@@ -75,7 +78,23 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
     };
   }, [isOpen, handleKeyDown]);
 
-  const welcomeSteps = [
+  // Ronda 30, stream MODAL: `demoNote` es la mención del demo de
+  // la diapositiva 1 como línea propia y visible (bloque G2): antes
+  // iba al final del párrafo largo de `description` y en un
+  // teléfono quedaba cortada bajo el pliegue sin forma de llegar a
+  // ella (el modal no desplazaba su contenido). La frase se MUEVE,
+  // no se duplica: sale de `description` y se renderiza aparte.
+  const welcomeSteps: {
+    icon: LucideIcon;
+    title: string;
+    titleAccent?: string;
+    titleAccent2?: string;
+    subtitle: string;
+    description: string;
+    demoNote?: string;
+    color: string;
+    bgColor: string;
+  }[] = [
     {
       icon: Heart,
       title: "👋 ¡Bienvenido",
@@ -83,7 +102,9 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
       titleAccent2: "ComplicesConecta!",
       subtitle: "Tu nueva aventura comienza aquí",
       description:
-        "Descubre conexiones auténticas y experiencias únicas con personas que comparten tus intereses en la comunidad lifestyle más grande de México. Si prefieres probar primero, en Ingresar puedes explorar las versiones Demo (Single y Pareja) sin registrarte.",
+        "Descubre conexiones auténticas y experiencias únicas con personas que comparten tus intereses en la comunidad lifestyle más grande de México.",
+      demoNote:
+        "Si prefieres probar primero, en Ingresar puedes explorar las versiones Demo (Single y Pareja) sin registrarte.",
       color: "text-primary",
       bgColor: "bg-primary/10",
     },
@@ -100,8 +121,14 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
       icon: Sparkles,
       title: "Versión Beta Exclusiva",
       subtitle: "Sé parte de algo especial",
+      // Ronda 30, stream MODAL (bloque I-PREMIUM): la diapositiva 3
+      // ya no repite el mensaje premium ("Acceso gratuito a
+      // funciones premium con tokens") — la 4 es entera "Funciones
+      // Premium Gratis". La 3 habla de beta: acceso anticipado,
+      // puede cambiar, reportar errores. Consistente con el aviso
+      // beta persistente al pie del modal (bloque K-MODAL).
       description:
-        "Estás entre los primeros en probar nuestra plataforma. Acceso gratuito a funciones premium con tokens. Si encuentras problemas, repórtalos en FAQ.",
+        "Estás entre los primeros en probar nuestra plataforma. Es una versión en desarrollo: algunas funciones pueden cambiar mientras la mejoramos. Si encuentras problemas, repórtalos en FAQ.",
       color: "text-accent",
       bgColor: "bg-accent/10",
     },
@@ -206,8 +233,14 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
       aria-labelledby="welcome-modal-title"
     >
       {/* FIX: Contenedor del modal con animación de entrada */}
+      {/* RONDA 30, stream MODAL (bloque G2): el contenedor desplaza
+          su contenido (`max-h` + `overflow-y-auto`). Antes, sin tope
+          de altura ni scroll, en un teléfono el contenido de la
+          diapositiva 1 (~916 px) superaba el alto visible (~870 px)
+          y el final del párrafo — justo la frase del demo — quedaba
+          cortado bajo el pliegue sin forma de llegar a él. */}
       <div
-        className="w-full max-w-xl animate-modal-in"
+        className="w-full max-w-xl animate-modal-in max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <Card className="w-full shadow-2xl shadow-purple-500/30 border-0 overflow-visible relative bg-linear-to-br from-purple-900 via-purple-800 to-blue-900 border-purple-500/30 rounded-2xl">
@@ -311,12 +344,36 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
                 <p className="text-white/95 font-medium leading-relaxed drop-shadow-md backdrop-blur-sm bg-black/10 rounded-lg p-4 border border-white/10">
                   {currentStepData.description}
                   {currentStep === 1 && (
-                    <span className="inline-flex items-center gap-1 ml-2 text-purple-300 font-semibold drop-shadow-sm hover:text-purple-200 transition-colors cursor-pointer animate-pulse">
+                    // RONDA 30, stream MODAL (bloque I-FAQ): "FAQ"
+                    // era un <span> sin acción — texto plano con
+                    // aspecto de enlace. Ahora es un botón real que
+                    // cierra el modal y abre /faq (mismo patrón que
+                    // HeaderNav.handleNavigation("/faq")).
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleClose();
+                        navigate("/faq");
+                      }}
+                      className="inline-flex items-center gap-1 ml-2 text-purple-300 font-semibold drop-shadow-sm hover:text-purple-200 transition-colors cursor-pointer animate-pulse underline underline-offset-2"
+                    >
                       <HelpCircle className="w-4 h-4" />
                       FAQ
-                    </span>
+                    </button>
                   )}
                 </p>
+                {/* RONDA 30, stream MODAL (bloque G2): la mención
+                    del demo como línea propia y visible (ver
+                    `demoNote` en welcomeSteps): misma frase, movida
+                    fuera del párrafo largo, no duplicada. */}
+                {currentStepData.demoNote && (
+                  <p
+                    data-testid="welcome-demo-note"
+                    className="text-sm font-semibold text-white bg-purple-500/20 border border-purple-300/30 rounded-lg px-3 py-2 drop-shadow-md"
+                  >
+                    💡 {currentStepData.demoNote}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -389,6 +446,24 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
               <X className="w-3 h-3 group-hover:rotate-90 transition-transform duration-300" />
               Saltar introducción
             </button>
+
+            {/* RONDA 30, stream MODAL (bloque K-MODAL, Wacko
+                2026-11-28 11:00 CST): aviso beta persistente, en
+                lenguaje claro y visible — NO letra pequeña ni
+                enterrado: la beta puede cambiar; las funciones
+                pueden agregarse, quitarse o no llegar al lanzamiento
+                oficial; la versión oficial será completa y sin
+                cambios estructurales; después, solo mejoras. La
+                mayoría nunca lee los Términos y solo pulsa aceptar,
+                así que el modal lleva el punto clave. La cláusula
+                beta completa + derechos reservados en los Términos
+                es trabajo de otro stream; aquí la línea corta y
+                consistente con ella. */}
+            <p className="text-sm font-medium text-white/90 border-t border-white/15 pt-3 mt-5">
+              Versión beta: las funciones pueden cambiar, agregarse, quitarse o
+              no llegar al lanzamiento oficial. La versión oficial será completa
+              y sin cambios estructurales; después, solo mejoras.
+            </p>
           </CardContent>
 
           {/* Animated Border Effect */}

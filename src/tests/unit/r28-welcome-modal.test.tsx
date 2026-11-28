@@ -18,9 +18,13 @@
  * Bloque E — el slide 7 afirmaba en presente que ya hay moderadores
  * ("Contamos con un equipo..."), y aún no los hay: el copy pasa a
  * futuro/próximamente.
+ *
+ * Ronda 30, stream MODAL: el modal usa useNavigate (botón FAQ →
+ * /faq), así que los renders van dentro de <MemoryRouter>.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { WelcomeModal } from "@/components/modals/WelcomeModal";
 
 function goToStep(step: number) {
@@ -31,7 +35,7 @@ function goToStep(step: number) {
 
 describe("R28-D: el contenido del slide se remonta al avanzar", () => {
   it("reproduce la animación de entrada en cada diapositiva (nodo nuevo)", () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     // Slide 1: título y subtítulo iniciales.
     const titleStep0 = screen.getByRole("heading", {
@@ -73,7 +77,7 @@ describe("R28-D: el contenido del slide se remonta al avanzar", () => {
   });
 
   it("el subtítulo tiene una sola animación (sin conflicto de cascada)", () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     const subtitle = screen.getByText("Tu nueva aventura comienza aquí");
     expect(subtitle.className).toContain("animate-fade-in");
@@ -83,7 +87,7 @@ describe("R28-D: el contenido del slide se remonta al avanzar", () => {
 
 describe("R28-E: slide de moderación en futuro (aún no hay moderadores)", () => {
   it("habla de los moderadores en futuro, no en presente", () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     goToStep(6);
 
@@ -99,7 +103,7 @@ describe("R28-E: slide de moderación en futuro (aún no hay moderadores)", () =
   });
 
   it("mantiene el distintivo y la navegación del slide de moderación", () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     goToStep(6);
 

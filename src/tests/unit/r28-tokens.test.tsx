@@ -176,7 +176,9 @@ describe("R28-O: página de tokens", () => {
     renderTokens();
 
     expect(screen.getByText("Q2 2027")).toBeInTheDocument();
-    expect(screen.getByText("Q3 2027")).toBeInTheDocument();
+    // RONDA 30 (bloque E): la fase Q3 2027 era el hito IDO
+    // ("IDO en Uniswap/PancakeSwap") y sale del roadmap; Q2/Q4 quedan.
+    expect(screen.queryByText("Q3 2027")).not.toBeInTheDocument();
     expect(screen.getByText("Q4 2027")).toBeInTheDocument();
     expect(screen.queryByText("Q2 2026")).not.toBeInTheDocument();
     expect(screen.getByText("Staking (próximamente):")).toBeInTheDocument();
@@ -197,8 +199,12 @@ describe("R28-O: página de tokens", () => {
     expect(
       screen.getByText(/impulsando la adopción de criptomonedas en apps/),
     ).toBeInTheDocument();
+    // RONDA 30 (bloque E): la tarjeta "Token GTK con Potencial a Largo
+    // Plazo" (que contenía "no hay apreciación garantizada") sale por
+    // proyectar valor futuro; la sustituye copy neutro descriptivo.
+    expect(screen.getByText("GTK, el token blockchain")).toBeInTheDocument();
     expect(
-      screen.getByText(/no hay apreciación garantizada/),
+      screen.getByText(/sirve para staking y funciones en cadena/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Blockchain y NFTs se suman próximamente/),

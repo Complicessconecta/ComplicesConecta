@@ -161,7 +161,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({ className = "" }) => {
 
     // Contenido & Empresa
     {
-      name: "Blog",
+      name: "Guías",
       path: "/blog",
       icon: BookOpen,
       category: "Contenido & Empresa",
@@ -173,7 +173,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({ className = "" }) => {
       category: "Contenido & Empresa",
     },
     {
-      name: "Carreras",
+      name: "Únete al equipo",
       path: "/careers",
       icon: Building2,
       category: "Contenido & Empresa",
@@ -599,14 +599,15 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({ className = "" }) => {
 
                     {/* Acciones Móviles */}
                     <div className="pt-4 border-t border-white/10 space-y-2">
+                      {/* RONDA 30 (NAV): el engranaje Configuración SIEMPRE va
+                          a /settings. Antes, sin sesión, mandaba a /info:
+                          duplicado del ítem "Info" de "Explorar", que ya
+                          existe con su propio nombre. /settings es ruta
+                          pública (App.tsx), así que funciona también sin
+                          sesión; el engranaje junto a "Tema y fondo" no
+                          se toca: ese abre los ajustes de animación. */}
                       <button
-                        onClick={() => {
-                          if (isAuthenticated()) {
-                            handleNavigation("/settings");
-                          } else {
-                            handleNavigation("/info");
-                          }
-                        }}
+                        onClick={() => handleNavigation("/settings")}
                         className="w-full flex items-center space-x-3 px-4 py-3 text-white/80 hover:bg-white/5 rounded-lg transition-all"
                       >
                         <Settings className="h-5 w-5 text-white" />

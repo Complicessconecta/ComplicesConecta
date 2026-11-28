@@ -336,7 +336,7 @@ describe("F3: enviar solicitud de amistad actualiza el botón al instante", () =
 /* ------------------------------------------------------------------ */
 /* F4 — interruptores de /settings visibles y filas en el perfil       */
 /* ------------------------------------------------------------------ */
-describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
+describe("F4: los 5 ajustes de privacidad tienen interruptor visible", () => {
   // RONDA 28 (bloque J): "Bloquear capturas de pantalla" ya no es una
   // opción en /settings (nativo y siempre activo; la explicación vive en
   // el FAQ). Quedan 5 interruptores.
@@ -376,7 +376,11 @@ describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
     vi.doUnmock("@/hooks/useToast");
   });
 
-  it("SinglePrivacySection incluye los 6 ajustes como filas con interruptor", async () => {
+  // RONDA 30 (bloque H, P-7): "Mostrar distancia" ya no es fila
+  // aquí — el control único vive en /settings → Privacidad. Quedan
+  // 5 ajustes espejo (el de capturas sigue por decisión pendiente
+  // de Wacko, P-13).
+  it("SinglePrivacySection incluye los 5 ajustes como filas con interruptor", async () => {
     vi.doMock("@/features/auth/useAuth", () => ({
       useAuth: () => ({ user: { id: "user-1" } }),
     }));
@@ -388,7 +392,6 @@ describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
     );
     for (const label of [
       "Mostrar estado en línea",
-      "Mostrar distancia",
       "Mostrar edad",
       "Aprobar matches automáticamente",
       "Bloquear capturas de pantalla",
@@ -396,11 +399,12 @@ describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
+    expect(screen.queryByText("Mostrar distancia")).not.toBeInTheDocument();
     expect(container.querySelectorAll('[role="switch"]').length).toBeGreaterThanOrEqual(6);
     vi.doUnmock("@/features/auth/useAuth");
   });
 
-  it("CouplePrivacySection incluye los 6 ajustes como filas con interruptor", async () => {
+  it("CouplePrivacySection incluye los 5 ajustes como filas con interruptor", async () => {
     const { CouplePrivacySection } = await import(
       "@/components/profiles/couple/CouplePrivacySection"
     );
@@ -409,7 +413,6 @@ describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
     );
     for (const label of [
       "Mostrar estado en línea",
-      "Mostrar distancia",
       "Mostrar edad",
       "Aprobar matches automáticamente",
       "Bloquear capturas de pantalla",
@@ -417,6 +420,7 @@ describe("F4: los 6 ajustes de privacidad tienen interruptor visible", () => {
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
+    expect(screen.queryByText("Mostrar distancia")).not.toBeInTheDocument();
     expect(container.querySelectorAll('[role="switch"]').length).toBeGreaterThanOrEqual(6);
   });
 

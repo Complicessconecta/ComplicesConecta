@@ -40,6 +40,10 @@
  * ("Volver al inicio" con push: historyAction es "PUSH", no
  * "REPLACE".)
  *
+ * Ronda 30, stream MODAL: el modal usa useNavigate (botón FAQ →
+ * /faq), así que los renders del modal van dentro de <MemoryRouter>;
+ * los fondos de la píldora suben 600 → 700 (contraste WCAG AA).
+ *
  * Relojes REALES (ver r24-admin-timeouts.test.tsx: con fake timers
  * el scheduler de React 19 no corre en happy-dom).
  */
@@ -140,6 +144,7 @@ import {
 } from "@testing-library/react";
 import {
   createMemoryRouter,
+  MemoryRouter,
   RouterProvider,
   type Router as RemixRouter,
 } from "react-router-dom";
@@ -162,15 +167,18 @@ const SLIDE_TITLES = [
   "🎯 ¡Todo es Interactivo!",
 ] as const;
 
-/** Diapositiva (0–7) → texto de la píldora + fondo sólido esperado. */
+/** Diapositiva (0–7) → texto de la píldora + fondo sólido esperado.
+ * Ronda 30, stream MODAL (bloque C): los fondos suben un tono
+ * (600 → 700) salvo el ámbar, para que todos los pares superen
+ * WCAG AA 4.5:1 (el sky-600 daba 4.10:1). */
 const SLIDE_BADGES = [
-  ["👋 BIENVENIDO", "bg-fuchsia-600", "text-white"],
+  ["👋 BIENVENIDO", "bg-fuchsia-700", "text-white"],
   ["🎁 Recompensas", "bg-amber-400", "text-amber-950"],
-  ["BETA EXCLUSIVA", "bg-violet-600", "text-white"],
-  ["⚡ PREMIUM GRATIS", "bg-fuchsia-600", "text-white"],
-  ["🌍 WORLD ID PRÓXIMAMENTE", "bg-blue-600", "text-white"],
-  ["🛡️ LEY OLIMPIA", "bg-red-600", "text-white"],
-  ["🛡️ MODERACIÓN SEGURA", "bg-sky-600", "text-white"],
+  ["BETA EXCLUSIVA", "bg-violet-700", "text-white"],
+  ["⚡ PREMIUM GRATIS", "bg-fuchsia-700", "text-white"],
+  ["🌍 WORLD ID PRÓXIMAMENTE", "bg-blue-700", "text-white"],
+  ["🛡️ LEY OLIMPIA", "bg-red-700", "text-white"],
+  ["🛡️ MODERACIÓN SEGURA", "bg-sky-700", "text-white"],
   ["🎯 EXPLORA TODO", "bg-amber-400", "text-amber-950"],
 ] as const;
 
@@ -194,7 +202,7 @@ afterEach(() => {
 /* ------------------------------------------------------------------ */
 describe("ronda 29 stream G: modal de bienvenida — línea demo y píldora", () => {
   it("diapositiva 1: la línea del demo existe", async () => {
-    render(<WelcomeModal isOpen onClose={() => {}} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={() => {}} /></MemoryRouter>);
     expect(
       await screen.findByText("👋 ¡Bienvenido", {}, { timeout: 5000 }),
     ).toBeTruthy();
@@ -202,7 +210,7 @@ describe("ronda 29 stream G: modal de bienvenida — línea demo y píldora", ()
   });
 
   it("las 8 diapositivas siguen intactas, en orden, sin diapositiva 9", async () => {
-    render(<WelcomeModal isOpen onClose={() => {}} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={() => {}} /></MemoryRouter>);
     expect(
       await screen.findByText(SLIDE_TITLES[0], {}, { timeout: 5000 }),
     ).toBeTruthy();
@@ -227,7 +235,7 @@ describe("ronda 29 stream G: modal de bienvenida — línea demo y píldora", ()
   });
 
   it("la píldora del badge es visible en las 8 diapositivas", async () => {
-    render(<WelcomeModal isOpen onClose={() => {}} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={() => {}} /></MemoryRouter>);
     expect(
       await screen.findByText(SLIDE_TITLES[0], {}, { timeout: 5000 }),
     ).toBeTruthy();

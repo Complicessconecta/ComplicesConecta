@@ -8,6 +8,14 @@ import {
 } from "@/components/ui/cards/Card";
 import { Badge } from "@/components/ui/badge";
 
+/**
+ * Versión de los Términos (la del badge "Última actualización").
+ * Ronda 30: la aceptación del modelo de moderación voluntaria
+ * (formulario /careers) registra esta versión; es la versión LEGAL,
+ * no confundirla con la versión de la app.
+ */
+export const TERMS_VERSION = "v3.5.0";
+
 const Terms: FC = () => {
   return (
     <div className="min-h-dvh bg-linear-to-br from-purple-900 via-purple-800 to-blue-900 relative overflow-x-hidden">
@@ -36,7 +44,7 @@ const Terms: FC = () => {
             </p>
             <Badge className="mt-4 bg-white/10 border-white/30 text-white backdrop-blur-sm">
               <FileText className="h-4 w-4 mr-1" />
-              Última actualización: Noviembre 2025 - v3.5.0
+              Última actualización: Noviembre 2025 - {TERMS_VERSION}
             </Badge>
           </div>
 
@@ -229,10 +237,144 @@ const Terms: FC = () => {
               </CardContent>
             </Card>
 
+            {/* Modelo de Moderación Voluntaria — NUEVO (BETA) */}
+            <Card
+              id="modelo-moderacion"
+              className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl"
+            >
+              <CardHeader>
+                <CardTitle className="text-white">
+                  9. Modelo de Moderación Voluntaria
+                </CardTitle>
+                <Badge className="mt-2 w-fit bg-amber-400/20 border-amber-300/40 text-amber-200">
+                  Nuevo · BETA — texto interno sin revisión legal
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-white/80">
+                  <strong className="text-white">Sección nueva (BETA):</strong>{" "}
+                  texto interno redactado para esta versión, sin revisión legal,
+                  igual que el resto de los documentos legales de la plataforma.
+                  Describe el modelo con el que se invita a formar parte del
+                  equipo de moderación; quien aplica en "Únete al equipo" acepta
+                  estos términos y su aceptación queda registrada con fecha y
+                  versión de los Términos.
+                </p>
+                <p className="text-white/80">
+                  <strong className="text-white">
+                    La moderación es voluntaria:
+                  </strong>{" "}
+                  las personas moderadoras colaboran sin pago en efectivo. No es
+                  un empleo ni una relación laboral: es una colaboración con la
+                  comunidad a cambio de los beneficios siguientes.
+                </p>
+                <p className="text-white/80">
+                  <strong className="text-white">
+                    Qué recibe quien modera:
+                  </strong>
+                </p>
+                <ul className="list-disc list-inside text-white/80 space-y-2">
+                  <li>
+                    <strong className="text-white">Premium gratuito</strong>{" "}
+                    mientras formes parte del equipo de moderación y durante los
+                    meses posteriores a tu salida.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      Bono mensual en CMPX con tope:
+                    </strong>{" "}
+                    tope propuesto de 500 CMPX al mes. Esta cifra es una
+                    PROPUESTA pendiente de confirmación por parte de
+                    ComplicesConecta: el número final lo define el equipo y se
+                    publicará aquí cuando se confirme. Hasta entonces, ningún
+                    bono mensual por una cifra concreta está garantizado.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      Insignia verificada "Moderador"
+                    </strong>{" "}
+                    en tu perfil y en el listado del equipo.
+                  </li>
+                  <li>
+                    <strong className="text-white">Acceso anticipado</strong> a
+                    las funciones nuevas y voz en las decisiones del producto.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      50 CMPX por referido verificado
+                    </strong>
+                    , dentro del sistema de referidos existente.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      Primera opción para los roles remunerados
+                    </strong>{" "}
+                    cuando la app genere ingresos.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      Posible participación accionaria (equity):
+                    </strong>{" "}
+                    posible si la app alcanza los hitos que el equipo defina en
+                    el futuro. No es una promesa ni un derecho adquirido por
+                    moderar.
+                  </li>
+                  <li>
+                    <strong className="text-white">
+                      Carta de recomendación
+                    </strong>{" "}
+                    y experiencia documentada al terminar tu colaboración.
+                  </li>
+                </ul>
+                <p className="text-white/80">
+                  <strong className="text-white">Sobre el token GTK:</strong> el
+                  token GTK no forma parte de la compensación de moderación.
+                  Cuando se lance, las condiciones de cualquier beneficio en GTK
+                  se publicarán aparte; nada de lo descrito en esta sección
+                  promete GTK.
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Versión Beta y Cambios — NUEVO (BETA) */}
+            <Card className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl">
+              <CardHeader>
+                <CardTitle className="text-white">
+                  10. Versión Beta y Cambios
+                </CardTitle>
+                <Badge className="mt-2 w-fit bg-amber-400/20 border-amber-300/40 text-amber-200">
+                  Nuevo · BETA — texto interno sin revisión legal
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-white/80">
+                  <strong className="text-white">
+                    ComplicesConecta está en versión beta.
+                  </strong>{" "}
+                  Lo decimos claro y desde el principio, no en letra pequeña: la
+                  plataforma puede cambiar. Las funciones pueden añadirse,
+                  eliminarse o no estar en el lanzamiento oficial. Si algo
+                  cambia durante la beta, es porque la plataforma todavía se
+                  está construyendo, no porque se te haya ocultado.
+                </p>
+                <p className="text-white/80">
+                  El lanzamiento oficial será una versión completa y en
+                  funcionamiento, sin cambios estructurales respecto a lo
+                  prometido; después del lanzamiento habrá actualizaciones, no
+                  retrocesos.
+                </p>
+                <p className="text-white/80">
+                  Durante la versión beta, ComplicesConecta se reserva el
+                  derecho de modificar funciones, criterios y estos términos sin
+                  previo aviso; todos los derechos reservados.
+                </p>
+              </CardContent>
+            </Card>
+
             {/* Contacto */}
             <Card className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl">
               <CardHeader>
-                <CardTitle className="text-white">8. Contacto</CardTitle>
+                <CardTitle className="text-white">11. Contacto</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-white/80">

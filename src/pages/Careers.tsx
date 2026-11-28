@@ -17,12 +17,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useToast } from "@/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { logger } from "@/lib/logger";
+import { TERMS_VERSION } from "@/pages/Terms";
+import {
+  recordModeratorTermsAcceptance,
+  saveCareerApplicationLocal,
+} from "@/lib/safe-storage";
 
 const ProjectSupport = () => {
   const navigate = useNavigate();
@@ -38,7 +43,7 @@ const ProjectSupport = () => {
     expectativas: "",
     puesto: "",
     cv: null as File | null,
-    aceptaTerminos: false,
+    aceptaModeloModeracion: false,
   });
 
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -67,11 +72,12 @@ const ProjectSupport = () => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!formData.aceptaTerminos) {
+    if (!formData.aceptaModeloModeracion) {
       toast({
         variant: "destructive",
         title: "Términos requeridos",
-        description: "Debes aceptar los términos y condiciones",
+        description:
+          "Debes aceptar los términos del modelo de moderación voluntaria",
       });
       return;
     }
@@ -93,17 +99,19 @@ const ProjectSupport = () => {
       return;
     }
 
+    // La aceptación del modelo de moderación voluntaria queda
+    // registrada con marca de tiempo y versión de los Términos
+    // (ronda 30: cc_moderator_terms_acceptance_v1).
+    recordModeratorTermsAcceptance(TERMS_VERSION);
+
     setIsSubmitting(true);
 
     try {
-      logger.info("📤 Enviando solicitud de apoyo al proyecto:", {
+      logger.info("📤 Enviando solicitud para unirse al equipo:", {
         nombre: formData.nombre,
         puesto: formData.puesto,
         correo: formData.correo,
       });
-
-      // Obtener información adicional para auditoría
-      const userAgent = navigator.userAgent;
 
       // Subir archivo CV si existe
       let cvUrl = null;
@@ -132,43 +140,89 @@ const ProjectSupport = () => {
         setUploadingFile(false);
       }
 
-      // Simular inserción en base de datos (tabla career_applications no existe)
-      const mockData = {
-        id: `career_${Date.now()}`,
+      // Solicitud con las columnas REALES de career_applications en
+      // PRODUCCIÓN (esquema remoto 20260122065739: esa migración BORRA
+      // las columnas en inglés de la migración 20250119000000 —
+      // full_name/email/phone/position/cover_letter/resume_url — y
+      // deja las columnas en español: nombre/correo/telefono/
+      // domicilio/puesto/experiencia/referencias/expectativas/cv_url/
+      // user_agent/status). Ronda 30: el código anterior construía
+      // un mockData y solo lo logueaba — la solicitud se "enviaba"
+      // sin guardarse en ningún sitio.
+      const application = {
         nombre: formData.nombre.trim(),
-        telefono: formData.telefono.trim(),
         correo: formData.correo.trim().toLowerCase(),
+        telefono: formData.telefono.trim(),
         domicilio: formData.domicilio.trim() || null,
         puesto: formData.puesto,
         experiencia: formData.experiencia.trim(),
         referencias: formData.referencias.trim() || null,
         expectativas: formData.expectativas.trim(),
         cv_url: cvUrl,
+        user_agent: navigator.userAgent,
         status: "pending",
-        user_agent: userAgent,
-        created_at: new Date().toISOString(),
       };
 
-      // Log de la solicitud para auditoría
-      logger.info("📋 Solicitud de carrera procesada:", mockData);
+      // Intentar el insert real. La RLS de career_applications exige
+      // auth.uid() = user_id, así que un visitante anónimo (lo normal
+      // en esta página pública) NO puede insertar: en ese caso la
+      // solicitud se guarda en localStorage (cc_career_applications_v1)
+      // para no perderla, y el aviso lo dice claro. Sin sesión no hay
+      // user_id que enviar.
+      let savedInSupabase = false;
+      if (supabase) {
+        try {
+          const { data: authData } = await supabase.auth.getUser();
+          const { data, error } = await supabase
+            .from("career_applications")
+            .insert([
+              {
+                ...application,
+                user_id: authData?.user?.id ?? null,
+              },
+            ])
+            .select();
 
-      // Simular delay de red
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+          if (error) {
+            throw error;
+          }
 
-      const data = [mockData];
+          savedInSupabase = true;
+          logger.info("✅ Solicitud guardada exitosamente:", {
+            id: data?.[0]?.id,
+            timestamp: new Date().toISOString(),
+          });
+        } catch (insertError: unknown) {
+          logger.error(
+            "❌ Insert en career_applications falló, guardado local:",
+            {
+              error:
+                insertError instanceof Error
+                  ? insertError.message
+                  : String(insertError),
+            },
+          );
+        }
+      }
 
-      // No hay error en la simulación, continuar con éxito
-
-      logger.info("✅ Solicitud guardada exitosamente:", {
-        id: data?.[0]?.id,
-        timestamp: new Date().toISOString(),
-      });
-
-      toast({
-        title: "Solicitud enviada exitosamente!",
-        description: `Tu solicitud para ${formData.puesto} ha sido registrada. Te contactaremos en las próximas 24 horas a ${formData.correo}`,
-        duration: 7000,
-      });
+      if (!savedInSupabase) {
+        saveCareerApplicationLocal({
+          ...application,
+          created_at: new Date().toISOString(),
+        });
+        toast({
+          title: "Solicitud guardada en este dispositivo",
+          description:
+            "No pudimos registrarla en el servidor (sin sesión iniciada). Tu solicitud quedó guardada en este dispositivo; si no recibes respuesta en 24 horas, escríbenos a ComplicesConectaSw@outlook.es",
+          duration: 7000,
+        });
+      } else {
+        toast({
+          title: "Solicitud enviada exitosamente!",
+          description: `Tu solicitud para ${formData.puesto} ha sido registrada. Te contactaremos en las próximas 24 horas a ${formData.correo}`,
+          duration: 7000,
+        });
+      }
 
       // Limpiar formulario
       setFormData({
@@ -181,7 +235,7 @@ const ProjectSupport = () => {
         expectativas: "",
         puesto: "",
         cv: null,
-        aceptaTerminos: false,
+        aceptaModeloModeracion: false,
       });
     } catch (_error: any) {
       logger.error("❌ Error al enviar solicitud:", { error: _error.message });
@@ -220,7 +274,7 @@ const ProjectSupport = () => {
               <span className="hidden sm:inline">Volver</span>
             </Button>
             <h1 className="text-xl sm:text-2xl font-bold text-white">
-              Apoyo al Proyecto
+              Únete al equipo
             </h1>
             <div className="w-16 sm:w-20"></div>
           </div>
@@ -232,7 +286,7 @@ const ProjectSupport = () => {
             <CardHeader>
               <CardTitle className="text-3xl font-bold text-white text-center flex items-center justify-center gap-3">
                 <FileText className="h-8 w-8" />
-                Apoyo al Proyecto ComplicesConecta
+                Únete al equipo de ComplicesConecta
               </CardTitle>
               <div className="text-white/90 mt-4 space-y-4">
                 <div className="bg-gradient-to-r from-fuchsia-500/20 to-purple-500/20 p-4 rounded-lg border border-white/10">
@@ -247,7 +301,7 @@ const ProjectSupport = () => {
                     <li>
                       {" "}
                       Honorarios basados en tiempo dedicado y crecimiento del
-                      proyecto
+                      proyecto (puestos profesionales)
                     </li>
                     <li> Oportunidad de formar parte del equipo fundador</li>
                     <li>
@@ -255,6 +309,17 @@ const ProjectSupport = () => {
                       Participacin en decisiones estratgicas del producto
                     </li>
                     <li> Ambiente de trabajo flexible y remoto</li>
+                    <li>
+                      {" "}
+                      La moderación de comunidad es voluntaria y sin pago en
+                      efectivo — ver el modelo en los{" "}
+                      <Link
+                        to="/terms#modelo-moderacion"
+                        className="underline hover:text-white"
+                      >
+                        Términos
+                      </Link>
+                    </li>
                   </ul>
                 </div>
 
@@ -266,7 +331,11 @@ const ProjectSupport = () => {
                     <li> Experiencia en startup tecnolgica real</li>
                     <li> Crecimiento profesional acelerado</li>
                     <li> Red de contactos en el ecosistema tech</li>
-                    <li> Posibilidad de equity en el futuro</li>
+                    <li>
+                      {" "}
+                      Posibilidad de equity en el futuro (condicionada, ver
+                      Términos)
+                    </li>
                     <li> Impacto directo en el producto final</li>
                   </ul>
                 </div>
@@ -422,37 +491,45 @@ const ProjectSupport = () => {
                   </div>
                 </div>
 
-                {/* Términos y Condiciones */}
+                {/* Términos del modelo de moderación voluntaria */}
                 <div className="flex items-start space-x-2">
                   <Checkbox
-                    id="terminos"
-                    checked={formData.aceptaTerminos}
+                    id="acepta-modelo-moderacion"
+                    checked={formData.aceptaModeloModeracion}
                     onCheckedChange={(checked: boolean) =>
-                      handleInputChange("aceptaTerminos", checked)
+                      handleInputChange("aceptaModeloModeracion", checked)
                     }
                     className="border-white/30"
                   />
                   <Label
-                    htmlFor="terminos"
+                    htmlFor="acepta-modelo-moderacion"
                     className="text-white/90 text-sm leading-relaxed"
                   >
-                    Acepto los términos y condiciones. Entiendo que
-                    ComplicesConecta es una startup en crecimiento y que la
-                    colaboración será por honorarios basados en el tiempo
-                    dedicado, avance del proyecto y crecimiento de la empresa.
-                    La respuesta será enviada en un plazo máximo de 24 horas a
-                    mi correo electrónico.
+                    Acepto los términos del modelo de moderación voluntaria (ver
+                    la sección en los{" "}
+                    <Link
+                      to="/terms#modelo-moderacion"
+                      className="underline hover:text-white"
+                    >
+                      Términos
+                    </Link>
+                    ). Entiendo que la moderación es voluntaria y sin pago en
+                    efectivo, y que los beneficios (Premium gratuito, bono
+                    mensual en CMPX, insignia de Moderador y demás) son los
+                    descritos en los Términos. La respuesta será enviada en un
+                    plazo máximo de 24 horas a mi correo electrónico.
                   </Label>
                 </div>
 
                 {/* Información adicional */}
                 <div className="bg-white/5 p-4 rounded-lg border border-white/10">
                   <p className="text-white/80 text-sm">
-                    <strong>Nota:</strong> Tu solicitud ser registrada en
-                    nuestra base de datos y enviada directamente al equipo de
-                    ComplicesConecta. Nos comprometemos a responder en un plazo
-                    máximo de 24 horas a tu correo electrónico con información
-                    detallada sobre la colaboración y próximos pasos.
+                    <strong>Nota:</strong> Tu solicitud se registra en nuestra
+                    base de datos cuando tienes sesión iniciada; sin sesión,
+                    queda guardada en este dispositivo. Nos comprometemos a
+                    responder en un plazo máximo de 24 horas a tu correo
+                    electrónico con información detallada sobre la colaboración
+                    y próximos pasos.
                   </p>
                 </div>
 
@@ -471,7 +548,7 @@ const ProjectSupport = () => {
                   ) : (
                     <>
                       <Send className="h-5 w-5 mr-2" />
-                      Enviar Solicitud de Apoyo
+                      Enviar solicitud para unirme al equipo
                     </>
                   )}
                 </Button>

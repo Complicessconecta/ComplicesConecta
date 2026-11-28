@@ -317,6 +317,13 @@ export const PrivacySettings = () => {
             />
           </div>
 
+          {/* RONDA 30 (bloque H, P-7): este es el ÚNICO control de
+              "Mostrar distancia" — fuente de verdad
+              `app_settings:<userId>` (clave `show_distance`, espejo
+              en `profiles.privacy_settings` en real, vía
+              settingsStorage). Los duplicados de Ubicación y de las
+              secciones de perfil se quitaron: compartían la clave y
+              el último "Guardar" ganaba. */}
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="show-distance">Mostrar distancia</Label>

@@ -248,7 +248,10 @@ describe("ProfileCouple", () => {
 
     renderWithRouter(<ProfileCouple />);
 
-    expect(await screen.findByText("ID: CC-DEMO-001")).toBeTruthy();
+    expect(await screen.findByText("Carmen & Roberto")).toBeTruthy();
+    // Ronda 30 (stream D): en demo ya no se renderiza "ID: CC-DEMO-001"
+    // (el chip "Demo User" es la única marca); el dato se conserva.
+    expect(screen.queryByText("ID: CC-DEMO-001")).toBeNull();
 
     // Clean up
     localStorage.removeItem("demo_authenticated");

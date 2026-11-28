@@ -13,9 +13,13 @@
  * El botón vive solo en /faq y abre el WelcomeModal con estado local:
  * cerrarlo NO escribe hasVisitedComplicesConecta, así que la primera
  * visita sigue intacta.
+ *
+ * Ronda 30, stream MODAL: el modal usa useNavigate (botón FAQ →
+ * /faq), así que los renders van dentro de <MemoryRouter>.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { WelcomeGuideReopenButton } from "@/components/WelcomeGuideReopenButton";
 
 const HAS_VISITED_KEY = "hasVisitedComplicesConecta";
@@ -36,7 +40,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
   });
 
   it("muestra el botón de reapertura y el modal está cerrado al inicio", () => {
-    render(<WelcomeGuideReopenButton />);
+    render(<MemoryRouter><WelcomeGuideReopenButton /></MemoryRouter>);
 
     expect(
       screen.getByRole("button", { name: /Ver guía de bienvenida/ }),
@@ -45,7 +49,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
   });
 
   it("abre el modal en la diapositiva 1 y navega a la 2/8 con el distintivo Recompensas", async () => {
-    render(<WelcomeGuideReopenButton />);
+    render(<MemoryRouter><WelcomeGuideReopenButton /></MemoryRouter>);
 
     fireEvent.click(
       screen.getByRole("button", { name: /Ver guía de bienvenida/ }),
@@ -72,7 +76,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
   });
 
   it("cerrar el modal reabierto NO marca hasVisitedComplicesConecta", async () => {
-    render(<WelcomeGuideReopenButton />);
+    render(<MemoryRouter><WelcomeGuideReopenButton /></MemoryRouter>);
 
     fireEvent.click(
       screen.getByRole("button", { name: /Ver guía de bienvenida/ }),
@@ -89,7 +93,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
   });
 
   it("cerrar con la X tampoco marca hasVisitedComplicesConecta", async () => {
-    render(<WelcomeGuideReopenButton />);
+    render(<MemoryRouter><WelcomeGuideReopenButton /></MemoryRouter>);
 
     fireEvent.click(
       screen.getByRole("button", { name: /Ver guía de bienvenida/ }),
@@ -103,7 +107,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
   });
 
   it("reabrir el modal arranca de nuevo en la diapositiva 1", async () => {
-    render(<WelcomeGuideReopenButton />);
+    render(<MemoryRouter><WelcomeGuideReopenButton /></MemoryRouter>);
 
     const openButton = () =>
       screen.getByRole("button", { name: /Ver guía de bienvenida/ });

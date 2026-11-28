@@ -4,9 +4,13 @@
  * distintivo es "Recompensas" y el cuerpo habla de qué HACEN los
  * tokens (regalos, chats privados, funciones premium) sin repetir el
  * nombre. El enlace FAQ y la navegación del carrusel quedan intactos.
+ *
+ * Ronda 30, stream MODAL: el modal usa useNavigate (botón FAQ →
+ * /faq), así que los renders van dentro de <MemoryRouter>.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { WelcomeModal } from "@/components/modals/WelcomeModal";
 
 function countCmpx() {
@@ -21,7 +25,7 @@ function goToStep(step: number) {
 
 describe("R24-B: slide de tokens del modal de bienvenida", () => {
   it("menciona CMPX solo en el título del slide de tokens", async () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     goToStep(1);
 
@@ -45,7 +49,7 @@ describe("R24-B: slide de tokens del modal de bienvenida", () => {
   });
 
   it("mantiene intacta la navegación del carrusel en el slide de tokens", async () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     goToStep(1);
 
@@ -61,7 +65,7 @@ describe("R24-B: slide de tokens del modal de bienvenida", () => {
   });
 
   it("los demás slides que mencionan CMPX lo hacen una sola vez", async () => {
-    render(<WelcomeModal isOpen onClose={vi.fn()} />);
+    render(<MemoryRouter><WelcomeModal isOpen onClose={vi.fn()} /></MemoryRouter>);
 
     // Slide 3: "tus tokens CMPX" (una mención).
     goToStep(3);

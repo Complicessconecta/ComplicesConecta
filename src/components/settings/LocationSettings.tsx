@@ -28,7 +28,11 @@ import { s2Service, formatCellAreaKm2 } from "@/services/geo/S2Service";
 const DEFAULT_LOCATION = {
   search_radius: 25,
   auto_detect_location: false,
-  show_distance: true,
+  // RONDA 30 (bloque H, P-7): `show_distance` ELIMINADO de aquí —
+  // vivía también en /settings → Privacidad con la misma clave
+  // `app_settings:<userId>` y el último "Guardar" ganaba. El control
+  // único quedó en Privacidad (PrivacySettings); la fuente de verdad
+  // sigue siendo esa misma clave, que este archivo ya no escribe.
   precise_location: true,
   location_history: false,
   s2_level: 15,
@@ -57,9 +61,6 @@ export const LocationSettings = () => {
   ]);
   const [autoDetectLocation, setAutoDetectLocation] = useState(
     DEFAULT_LOCATION.auto_detect_location,
-  );
-  const [showDistance, setShowDistance] = useState(
-    DEFAULT_LOCATION.show_distance,
   );
   const [preciseLocation, setPreciseLocation] = useState(
     DEFAULT_LOCATION.precise_location,
@@ -100,7 +101,6 @@ export const LocationSettings = () => {
       if (cancelled) return;
       setSearchRadius([stored.search_radius]);
       setAutoDetectLocation(stored.auto_detect_location);
-      setShowDistance(stored.show_distance);
       setPreciseLocation(stored.precise_location);
       setLocationHistory(stored.location_history);
       setS2Level([stored.s2_level]);
@@ -204,7 +204,6 @@ export const LocationSettings = () => {
     const patch = {
       search_radius: searchRadius[0],
       auto_detect_location: autoDetectLocation,
-      show_distance: showDistance,
       precise_location: preciseLocation,
       location_history: locationHistory,
       s2_level: s2Level[0],
@@ -397,19 +396,11 @@ export const LocationSettings = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="show-distance">Mostrar distancia</Label>
-              <p className="text-sm text-muted-foreground">
-                Mostrar la distancia en los perfiles
-              </p>
-            </div>
-            <Switch
-              id="show-distance"
-              checked={showDistance}
-              onCheckedChange={setShowDistance}
-            />
-          </div>
+          {/* RONDA 30 (bloque H, P-7): el interruptor "Mostrar
+              distancia" vivía aquí — eliminado: el control único está
+              en /settings → Privacidad, con la misma clave
+              `app_settings:<userId>`. Guardar desde aquí ya no puede
+              pisar el valor. */}
         </CardContent>
       </Card>
 

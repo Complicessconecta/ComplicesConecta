@@ -219,6 +219,30 @@ export const DEMO_WELCOME_TOAST_FRESHNESS_MS = 60_000;
  *   toast). Un crédito viejo nunca reaparece como aviso.
  * - ANÓNIMO: nunca se escribe (sin billetera hasta verificar) y
  *   DemoWallet ni siquiera monta el banner en su rama anónima.
+ *
+ * Ronda 30 — SUPRESIÓN POR OBSERVACIÓN CONTINUA (el banner ya no
+ * sonda en dos instantes fijos). El test dirigido del 2026-11-28
+ * 10:32–10:42 CST mostró el doble en la Pareja: el toast SÍ se
+ * renderizó y el banner TAMBIÉN apareció. El toast vive en el DOM
+ * solo ~4–7,5 s y las sondas de 5 s y 8 s lo pierden cuando el
+ * banner monta tarde (la de 5 s ni se programaba con edad > 5 s;
+ * la de 8 s llega cuando el toast ya se descartó a los 7,5 s) o
+ * cuando el toast se llama tarde (segunda oportunidad tras
+ * navegar). Ahora el banner observa desde que monta: sonda DOM al
+ * montar, MutationObserver sobre document.body, suscripción al
+ * estado de `useToast()` (un toast vivo en el estado retrasa la
+ * decisión 1 s de gracia hasta llegar al DOM), re-comprobación al
+ * mostrar, y si un toast tardío aparece con el banner ya visible,
+ * el banner se esconde. Regla del descartado: un toast de
+ * bienvenida con `open: false` que sigue en el estado y que el
+ * montaje actual NUNCA vio vivo se trata como entregado; si el
+ * montaje SÍ lo vio vivo y nunca llegó al DOM, no se renderizó
+ * (P-21) y el banner aparece. LÍMITE: si el perfil se abre por
+ * primera vez más de ~11 s después del crédito, el toast ya salió
+ * del DOM Y del estado (remove a los 11 s) y no queda señal de que
+ * se renderizó: el banner muestra por la garantía y puede
+ * duplicar. Inferirlo del token consumido se descartó: suprimiría
+ * el banner en el caso P-21 con montaje tardío.
  */
 export const DEMO_WELCOME_NOTICE_KEY = "cc_demo_welcome_notice_v1";
 export const DEMO_WELCOME_NOTICE_SEEN_KEY = "cc_demo_welcome_notice_seen_v1";

@@ -690,8 +690,7 @@ export function DemoWallet({
           no cambia nada. */}
       <div className="text-center space-y-2">
         <p className="text-xs text-slate-700 dark:text-white/80 font-medium">
-          Esta es una wallet demo con datos mock para familiarizarte con el
-          ecosistema.
+          Explora tu wallet y familiarízate con el ecosistema.
         </p>
         <p className="text-xs text-slate-600 dark:text-white/70">
           En producción, podrás conectar tu wallet real de MetaMask para

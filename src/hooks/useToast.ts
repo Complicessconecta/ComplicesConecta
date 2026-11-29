@@ -162,6 +162,11 @@ function toast({ ...props }: Toast) {
   const duration =
     props.duration ?? (props.variant === "destructive" ? 5000 : 3500);
 
+  // Ronda 39b (P-44, instrumentación [toast-diag]): la evidencia viva
+  // del dirigido r38 no existía — este log (dispatch + render del
+  // Toaster + openChange) es lo que el dirigido con consola recoge.
+  console.info("[toast-diag] toast dispatched", id, props.title, duration);
+
   dispatch({
     type: "ADD_TOAST",
     toast: {
@@ -170,6 +175,7 @@ function toast({ ...props }: Toast) {
       id,
       open: true,
       onOpenChange: (open) => {
+        console.info("[toast-diag] toast openChange", id, open);
         if (!open) dismiss();
       },
     },

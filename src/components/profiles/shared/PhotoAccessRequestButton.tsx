@@ -100,6 +100,13 @@ export function PhotoAccessRequestButton({
       viewerName ? { viewerName } : undefined,
     );
     setBusy(false);
+    // Ronda 39b (P-44, instrumentación [toast-diag]): si este log
+    // falta en la consola viva, el handler no llegó al toast (C1).
+    console.info(
+      "[toast-diag] request result",
+      result.ok,
+      result.error ?? null,
+    );
     if (!result.ok) {
       // Con concesión viva el envío se rechaza en el lib: refrescar
       // el estado guardado para que el botón desaparezca en vez de

@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useToast } from "@/hooks/useToast";
 import {
   Toast,
@@ -10,6 +11,18 @@ import {
 
 export function Toaster() {
   const { toasts } = useToast();
+
+  // Ronda 39b (P-44, instrumentación [toast-diag]): log cuando cambia
+  // la lista que el Toaster ve — si el dispatch loguea y aquí se ven
+  // 0, el defecto es C1 (el store/Toaster no lo ve); si se ve 1 y no
+  // hay nodo en el DOM, es render Radix/viewport.
+  React.useEffect(() => {
+    console.info(
+      "[toast-diag] toaster render, toasts:",
+      toasts.length,
+      toasts.map((t) => t.id),
+    );
+  }, [toasts]);
 
   return (
     <ToastProvider>

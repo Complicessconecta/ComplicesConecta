@@ -71,11 +71,62 @@ export interface FriendOfFriend {
   path: string[];
 }
 
+/**
+ * [FUSIÓN Purge #2 — desde src/services/neo4j/Neo4jService.ts (muerto, 3fc76af)]
+ * Tipos del servicio muerto; los usa AIIntegrationService.
+ */
+export interface UserProfile {
+  id: string;
+  username: string;
+  interests: string[];
+  location: string;
+  preferences: Record<string, string | number | boolean>;
+  age?: number;
+  relationshipType?: string;
+  discretionLevel?: number;
+}
+
+export interface UserContext {
+  userId: string;
+  recentInteractions: string[];
+  preferences: Record<string, string | number | boolean>;
+  behaviorPatterns: string[];
+  compatibilityFactors: Record<string, number>;
+}
+
+export interface PerformanceMetrics {
+  queryTime: number;
+  cacheHitRate: number;
+  memoryUsage: number;
+  connectionPoolUsage: number;
+  timestamp: string;
+}
+
+export interface SimilarUser {
+  id: string;
+  username: string;
+  compatibilityScore: number;
+  sharedInterests: string[];
+  recommendations: string[];
+  reasoning?: string;
+}
+
 export class Neo4jService {
   private driver: Driver | null = null;
   private config: Neo4jConfig;
   private isEnabled: boolean;
   private _initialized: boolean = false;
+
+  // [FUSIÓN Purge #2] Caché y métricas del servicio muerto (las usan los
+  // métodos fusionados getUserProfile/getUserContext/getPerformanceMetrics).
+  private cache = new Map<
+    string,
+    {
+      data: UserProfile | UserContext | SimilarUser[];
+      timestamp: number;
+    }
+  >();
+  private metrics: PerformanceMetrics[] = [];
 
   get initialized(): boolean {
     return this._initialized;
@@ -695,6 +746,275 @@ export class Neo4jService {
     } finally {
       await session.close();
     }
+  }
+
+  /**
+   * Obtener perfil completo de usuario desde Neo4j
+   * [FUSIÓN Purge #2 — desde el muerto] Adaptación: la puerta es la del
+   * vivo (!isEnabled || !driver); la sesión usa el patrón del vivo
+   * (database + try/finally). La rama mock cuando Neo4j está apagado es
+   * el comportamiento actual de AIIntegrationService (hoy recibe ese
+   * mock del muerto); se conserva verbatim, no se inventa otra cosa.
+   */
+  async getUserProfile(userId: string): Promise<UserProfile> {
+    try {
+      const cacheKey = `profile_${userId}`;
+      const cached = this.cache.get(cacheKey);
+
+      if (cached && Date.now() - cached.timestamp < 5 * 60 * 1000) {
+        return cached.data as UserProfile;
+      }
+
+      if (!this.isEnabled || !this.driver) {
+        // Simular perfil si Neo4j no está conectado
+        const mockProfile: UserProfile = {
+          id: userId,
+          username: `user_${userId}`,
+          interests: ["matching", "ia", "tokens"],
+          location: "Mexico City",
+          preferences: { privacy: "high", matching: "ai-driven" },
+          age: 25,
+          relationshipType: "single",
+          discretionLevel: 8,
+        };
+
+        // Cache por 5 minutos
+        this.cache.set(cacheKey, { data: mockProfile, timestamp: Date.now() });
+        setTimeout(() => this.cache.delete(cacheKey), 5 * 60 * 1000);
+
+        return mockProfile;
+      }
+
+      const session = this.driver.session({
+        database: this.config.database || "neo4j",
+      });
+      try {
+        const query = "MATCH (u:User {id: $id}) RETURN u LIMIT 1";
+        const result = await session.run(query, { id: userId });
+
+        const record = result.records[0];
+        if (!record) {
+          throw new Error(`Usuario ${userId} no encontrado`);
+        }
+
+        const userProfile: UserProfile = {
+          id: record.get("u").properties.id,
+          username: record.get("u").properties.username,
+          interests: record.get("u").properties.interests || [],
+          location: record.get("u").properties.location || "Unknown",
+          preferences: record.get("u").properties.preferences || {},
+          age: record.get("u").properties.age,
+          relationshipType: record.get("u").properties.relationshipType,
+          discretionLevel: record.get("u").properties.discretionLevel || 5,
+        };
+
+        // Cache por 5 minutos
+        this.cache.set(cacheKey, { data: userProfile, timestamp: Date.now() });
+        setTimeout(() => this.cache.delete(cacheKey), 5 * 60 * 1000);
+
+        return userProfile;
+      } finally {
+        await session.close();
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      logger.error("Error obteniendo perfil de usuario:", {
+        error: errorMsg,
+        stack: errorStack,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Obtener contexto enriquecido del usuario
+   * [FUSIÓN Purge #2 — desde el muerto, VERBATIM] MOCK PURO: nunca
+   * consulta Neo4j. Se conserva porque AIIntegrationService lo llama
+   * hoy y recibe este mismo mock del muerto. La implementación real
+   * con Cypher queda como trabajo futuro (no inventada aquí).
+   */
+  async getUserContext(userId: string): Promise<UserContext> {
+    try {
+      const cacheKey = `context_${userId}`;
+      const cached = this.cache.get(cacheKey);
+
+      if (cached && Date.now() - cached.timestamp < 3 * 60 * 1000) {
+        return cached.data as UserContext;
+      }
+
+      // Simular contexto si Neo4j no está conectado
+      const mockContext: UserContext = {
+        userId,
+        recentInteractions: ["user_2", "user_3", "user_4"],
+        preferences: { privacy: "high", matching: "ai-driven" },
+        behaviorPatterns: ["active", "social", "verified"],
+        compatibilityFactors: {
+          interests: 0.8,
+          location: 0.9,
+          preferences: 0.7,
+        },
+      };
+
+      // Cache por 3 minutos
+      this.cache.set(cacheKey, { data: mockContext, timestamp: Date.now() });
+      setTimeout(() => this.cache.delete(cacheKey), 3 * 60 * 1000);
+
+      return mockContext;
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      logger.error("Error obteniendo contexto de usuario:", {
+        error: errorMsg,
+        stack: errorStack,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Encontrar usuarios similares para matching
+   * [FUSIÓN Purge #2 — desde el muerto, VERBATIM] MOCK PURO: nunca
+   * consulta Neo4j. Se conserva porque AIIntegrationService lo llama
+   * hoy y recibe este mismo mock del muerto. La implementación real
+   * con Cypher queda como trabajo futuro (no inventada aquí).
+   */
+  async findSimilarUsers(
+    _userId: string,
+    criteria: {
+      interests: string[];
+      location: string;
+      preferences: Record<string, string | number | boolean>;
+      compatibilityThreshold: number;
+    },
+  ): Promise<SimilarUser[]> {
+    try {
+      // Simular usuarios similares
+      const mockUsers: SimilarUser[] = [
+        {
+          id: "user_2",
+          username: "match_candidate_1",
+          compatibilityScore: 0.85,
+          sharedInterests: ["matching", "ia"],
+          recommendations: ["Chat avanzado", "Tokens premium"],
+          reasoning: "Alta compatibilidad en intereses y preferencias",
+        },
+        {
+          id: "user_3",
+          username: "match_candidate_2",
+          compatibilityScore: 0.78,
+          sharedInterests: ["tokens", "web3"],
+          recommendations: ["Staking rewards", "NFT access"],
+          reasoning: "Buena compatibilidad en intereses financieros",
+        },
+      ];
+
+      return mockUsers.filter(
+        (user) => user.compatibilityScore >= criteria.compatibilityThreshold,
+      );
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      logger.error("Error encontrando usuarios similares:", {
+        error: errorMsg,
+        stack: errorStack,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Actualizar interacciones del usuario en el grafo
+   * [FUSIÓN Purge #2 — desde el muerto] Adaptación: la puerta es la del
+   * vivo (!isEnabled || !driver). El cuerpo solo loguea e invalida la
+   * caché (así era en el muerto: nunca ejecutaba Cypher).
+   */
+  async updateUserInteractions(
+    userId: string,
+    entities: string[],
+  ): Promise<void> {
+    try {
+      if (!this.isEnabled || !this.driver) {
+        logger.warn("Neo4j no está conectado, omitiendo actualización");
+        return;
+      }
+
+      // Simular actualización
+      logger.info(
+        `Actualizadas ${entities.length} interacciones para usuario ${userId}`,
+      );
+
+      // Invalidar cache
+      this.cache.delete(`context_${userId}`);
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      logger.error("Error obteniendo relaciones:", {
+        error: errorMsg,
+        stack: errorStack,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Obtener métricas de rendimiento
+   * [FUSIÓN Purge #2 — desde el muerto, VERBATIM] Reserva: memoria y
+   * uso del pool son simulados con Math.random() (preexistente en el
+   * muerto); queryTime y cacheHitRate sí se calculan de metrics/cache.
+   */
+  async getPerformanceMetrics(): Promise<PerformanceMetrics> {
+    try {
+      const now = new Date();
+      const queryTime = this.calculateAverageQueryTime();
+      const cacheHitRate = this.calculateCacheHitRate();
+      const memoryUsage = this.calculateMemoryUsage();
+      const connectionPoolUsage = this.calculateConnectionPoolUsage();
+
+      const metrics: PerformanceMetrics = {
+        queryTime,
+        cacheHitRate,
+        memoryUsage,
+        connectionPoolUsage,
+        timestamp: now.toISOString(),
+      };
+
+      // Guardar métricas históricas (últimas 100)
+      this.metrics.push(metrics);
+      if (this.metrics.length > 100) {
+        this.metrics = this.metrics.slice(-100);
+      }
+
+      return metrics;
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      logger.error("Error obteniendo métricas de rendimiento:", {
+        error: errorMsg,
+        stack: errorStack,
+      });
+      throw error;
+    }
+  }
+
+  // Métodos privados de ayuda [FUSIÓN Purge #2 — desde el muerto, VERBATIM]
+  private calculateAverageQueryTime(): number {
+    if (this.metrics.length === 0) return 0;
+    const sum = this.metrics.reduce((acc, m) => acc + m.queryTime, 0);
+    return sum / this.metrics.length;
+  }
+
+  private calculateCacheHitRate(): number {
+    const cacheSize = this.cache.size;
+    return Math.min(cacheSize / 100, 1.0); // Normalizado a 0-1
+  }
+
+  private calculateMemoryUsage(): number {
+    return Math.random() * 0.8 + 0.1; // Simulación entre 0.1 y 0.9
+  }
+
+  private calculateConnectionPoolUsage(): number {
+    return Math.random() * 0.7 + 0.2; // Simulación entre 0.2 y 0.9
   }
 }
 

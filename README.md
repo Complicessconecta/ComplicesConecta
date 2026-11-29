@@ -12,6 +12,18 @@ Este repositorio es un "laboratorio vivo" donde experimento con tecnologías com
 
                   📅  Noviembre del 2026
 
+## 📅 Actualización 29 de Noviembre, 2026 - 10:40
+
+**Hotfix ocultar /invest — recreación del PR #84 sobre master (Wacko autorizó la actualización 29 nov 10:04 — "Actualizar PR #84" + "En ese orden"; rama nueva `fix/ocultar-invest-2026-11-29` sobre master `098dfe7f`, 1 commit, sin merge todavía — Wacko fusiona él mismo):**
+
+- ✅ Flag nuevo `investmentSection: false` en `src/lib/features.ts` (beta, premium y vip) — un solo interruptor para las tres rutas de inversión/donación.
+- ✅ Rutas `/donations`, `/invest` e `/investors` envueltas en `isFeatureEnabled("investmentSection")` en `src/App.tsx` — con el flag apagado caen al catch-all 404, no hay redirección ni página vacía.
+- ✅ Enlaces quitados: `HeaderNav.tsx` (navegación secundaria filtra `/invest` y `/donations`), `Footer.tsx` (Donaciones), `HomeBenefitsSection.tsx` (tarjeta "Apoya el Proyecto" → `/donations`), `AppSidebar.tsx` (`/investors` fuera de los ítems premium).
+- ✅ Test tripwire nuevo `src/tests/features.test.ts` (2/2): falla a propósito si alguien vuelve a encender el flag.
+- ✅ E2E `navigation-complete.spec.ts`: `/investors` fuera de la lista de rutas (ya no existe como ruta navegable).
+- Verificación integrada: FAIL-before 2/2 FAIL → 2/2 PASS; vecinos sin regresiones; tsc raíz 8 base exactos; CI exit 0; lint exit 0 (5 warnings); Prettier limpio en los 8 tocados; build exit 0 (18.94 s; pages-chat 79,281 B, igual que la purga); boot 7/7; vitest FULL 3 trozos × 2 idénticas: 925 → 898/6/21 (baseline 923 → 896/6/21; +2 tripwire; 0 regresiones).
+- Pendientes / límites honestos: la verificación en vivo de que `/invest` da 404 solo se confirma en el preview del PR; Wacko fusiona el PR él mismo.
+
 ## 📅 Actualización 29 de Noviembre, 2026 - 07:08
 
 **Purga de gemelos (Wacko autorizó el inicio 05:55 — "Ok iniciemos"; back de seguridad `bck-laboratorio-2` == master `6dd6d38`, verificado; rama `cleanup/purga-gemelos-2026-11-29`; 3 streams + integración del coordinador, sin push ni PR por el coordinador):**
@@ -21,7 +33,6 @@ Este repositorio es un "laboratorio vivo" donde experimento con tecnologías com
 - ✅ Documentación (regla 9): `Project-Structure-Tree-files.md` con la tabla de directorios homónimos (qué contiene y qué realiza cada uno) + nota de la purga.
 - Verificación integrada (árbol final, 45 archivos, 285 inserciones, 9,169 borrados): tsc app-config 0 errores (baseline master 0 — CORRECCIÓN: el "8 errores base" de las rondas es el config estricto raíz, no el app-config); tsc estricto raíz 8 errores, conjunto idéntico al baseline (useAuth:335, no 363); CI type-check exit 0; lint exit 0 (0 errores, 5 warnings); build exit 0 (20.10 s); vitest FULL 923 → 896 pasaron / 6 fallaron (conjunto conocido exacto: NFTMintButton ×1, ProfileSingle ×2, ProfileCouple ×3) / 21 saltados (send-email 7 + PushNotificationService 14); flake r9 PASÓ (28/28). 0 regresiones.
 - Pendientes / límites honestos: los borrados NO van por push-files — se ejecutan vía GitHub web UI o desde el PC de Wacko tras el push (lista en `~/workspace/push-manifests-round2/purga-gemelos/lista-borrado-web-ui.txt`); la limpieza de barrels (21 archivos) y las 4 consolidaciones bloqueadas quedan para una purga #2; el PR de la purga se apila tras la cadena de rondas (#84–#99) y Wacko lo fusiona.
-
 ## 📅 Actualización 27 de Noviembre, 2026 - 03:44
 
 **Ronda de corrección 23 post test dirigido del PR #82 (test 03:01–03:09 del 27 de noviembre en el teléfono de Wacko, 8 min, 7/8 PASS + regresión PASS, FAIL 1: stats del admin en 0 tras recargar; Wacko autorizó la ronda 23 03:16 — "Sí, ronda 23 con estos fixes"; trabajo directo del coordinador, sin streams paralelos porque los ítems 1 y 3 tocan el mismo Admin.tsx, 1 commit nuevo sobre la rama `fix/ronda23-2026-11-27`, sin push ni merge todavía):**

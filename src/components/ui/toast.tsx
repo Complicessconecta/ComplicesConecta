@@ -33,7 +33,22 @@ const ToastViewport = React.forwardRef<
       // DEBAJO del panel del modal y era invisible: el usuario veía que
       // el botón "no hacía nada". z-60 queda por debajo de los diálogos
       // Radix (z-100) y de los takeovers z-9999, a propósito.
-      "flex w-full max-w-md ml-auto flex-col gap-2 px-4 pt-2 empty:hidden relative z-[60]",
+      // RONDA 32 (bloque G2): `fixed` anclado al viewport visible — el
+      // r28 solo arregló el ORDEN de pintado, no la POSICIÓN: en flujo
+      // al inicio de <main>, con la página desplazada el viewport
+      // queda FUERA de la vista (el usuario abre el chat desde la
+      // píldora al FINAL de /faq, ya al pie de la página, y el toast
+      // de desbloqueo se renderizaba ~2000 px por encima del área
+      // visible: test dirigido del PR #93, "Desbloquear (100 CMPX)"
+      // sin toast). Se revierte a conciencia la decisión r7 ("no
+      // `fixed`, que tapa contenido"): un toast que tapa contenido
+      // 3,5 s entrega su mensaje; uno fuera de vista no entrega nada
+      // (la saga del +50, rondas 26–30, ya demostró que un toast
+      // perdido es un fallo de primera clase). `sticky` no sirve:
+      // los ancestros con `overflow-x-hidden` (MainLayout, FAQ)
+      // rompen el sticky. z-[60] se conserva: por encima del modal
+      // z-50, por debajo de los diálogos Radix z-100.
+      "flex w-full max-w-md flex-col gap-2 px-4 pt-2 empty:hidden fixed top-2 inset-x-0 z-[60] mx-auto",
       className,
     )}
     {...props}

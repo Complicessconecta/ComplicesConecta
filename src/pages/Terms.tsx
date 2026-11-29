@@ -1,4 +1,6 @@
 import type { FC } from "react";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Shield, Users, Heart, Lock, FileText } from "lucide-react";
 import {
   Card,
@@ -17,6 +19,32 @@ import { Badge } from "@/components/ui/badge";
 export const TERMS_VERSION = "v3.5.0";
 
 const Terms: FC = () => {
+  const location = useLocation();
+
+  /**
+   * RONDA 32 (M2): React Router no desplaza al hash de forma nativa y
+   * nada en la app lo gestiona para /terms (grep: solo ProfileSingle /
+   * ProfileCouple leen location.hash, para #wallet). En carga directa
+   * Terms es lazy: el navegador no encuentra el elemento al parsear.
+   * Y MainLayout hace window.scrollTo(0, 0) al cambiar de pathname
+   * con un efecto padre — que corre DESPUÉS del efecto hijo — así que
+   * un desplazamiento solo en el montaje quedaría anulado. Por eso se
+   * desplaza de inmediato Y se re-desplaza en el siguiente tick,
+   * cuando el scrollTo de MainLayout ya ocurrió.
+   */
+  useEffect(() => {
+    if (!location.hash) return;
+    const scrollToHash = () => {
+      const element = document.getElementById(location.hash.slice(1));
+      if (element) {
+        element.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    };
+    scrollToHash();
+    const timer = window.setTimeout(scrollToHash, 0);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
+
   return (
     <div className="min-h-dvh bg-linear-to-br from-purple-900 via-purple-800 to-blue-900 relative overflow-x-hidden">
       {/* Animated Background */}
@@ -332,6 +360,30 @@ const Terms: FC = () => {
                   Cuando se lance, las condiciones de cualquier beneficio en GTK
                   se publicarán aparte; nada de lo descrito en esta sección
                   promete GTK.
+                </p>
+                <p className="text-white/80">
+                  <strong className="text-white">
+                    Si dejas el equipo o abandonas sin avisar:
+                  </strong>{" "}
+                  la moderación es voluntaria y puedes dejarla cuando quieras,
+                  pero si decides salir avisa con unos 7 días de antelación y
+                  entrega tus reportes pendientes a quien te sustituya, para que
+                  ningún reporte quede sin atender.
+                </p>
+                <p className="text-white/80">
+                  <strong className="text-white">Abandono sin aviso:</strong> si
+                  abandonas sin avisar y dejas la plataforma sin moderación, el
+                  bono mensual en CMPX se detiene de inmediato. Los meses de
+                  Premium posteriores a tu salida, la carta de recomendación y
+                  la primera opción para los roles remunerados solo se conservan
+                  si avisaste con antelación y entregaste tus reportes
+                  pendientes. En todos los casos, al salir se retiran la
+                  insignia verificada "Moderador" y el listado del equipo.
+                </p>
+                <p className="text-white/80">
+                  <strong className="text-white">Respaldo:</strong> Wacko y Magy
+                  cubren la moderación desde la administración, por lo que la
+                  cola de reportes nunca queda realmente abandonada.
                 </p>
               </CardContent>
             </Card>

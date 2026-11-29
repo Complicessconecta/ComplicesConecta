@@ -540,10 +540,16 @@ const ModeratorRequest = () => {
                     title="Acepto los términos y condiciones"
                   />
                   <label className="text-white/80 text-sm">
-                    Acepto los términos y condiciones del programa de
-                    moderación. Entiendo que como moderador debo mantener la
-                    confidencialidad, actuar de manera imparcial y seguir las
-                    políticas de la comunidad. *
+                    Acepto los{" "}
+                    <Link
+                      to="/terms#modelo-moderacion"
+                      className="underline hover:text-white"
+                    >
+                      términos y condiciones
+                    </Link>{" "}
+                    del programa de moderación. Entiendo que como moderador debo
+                    mantener la confidencialidad, actuar de manera imparcial y
+                    seguir las políticas de la comunidad. *
                   </label>
                 </div>
               </div>

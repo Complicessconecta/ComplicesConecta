@@ -21,9 +21,19 @@
  * viewport pinta por encima del modal z-50); (2) Galería en sala
  * privada abre el panel de verdad; (3) el indicador de tipo de sala
  * no es un botón (no dispara la galería).
+ *
+ * RONDA 32 (bloque G2): el pin de `relative` / "no `fixed`" de este
+ * archivo se actualiza a `fixed` — cambio INTENCIONADO, no
+ * debilitamiento: el viewport en flujo al inicio de <main> dejaba
+ * el toast fuera de vista con la página desplazada (el usuario abre
+ * el chat desde la píldora al final de /faq, ya al pie; el toast de
+ * desbloqueo se renderizaba por encima del área visible). El
+ * viewport ahora es `fixed` anclado al viewport visible; z-[60]
+ * se sigue fijando (por encima del modal z-50, por debajo de los
+ * diálogos Radix z-100). Ver `r32-gallery-toast.test.tsx`.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // El cliente real de Supabase no se puede importar en vitest (misma
@@ -173,17 +183,31 @@ describe("R28-M: Galería del modal Chat Íntimo", () => {
 
     const toastTitle = await screen.findByText("Sin galería privada");
     expect(toastTitle).toBeInTheDocument();
-    await screen.findByText(
-      /Las salas públicas no tienen galería privada/,
-    );
+    // RONDA 32 (verificación del padre): la descripción se busca
+    // DENTRO del toast visible. Un `findByText` global es ambiguo:
+    // Radix renderiza el mismo texto dos veces (toast visible +
+    // región aria-live oculta) y la consulta tira "Found multiple
+    // elements" según el momento — la copia de este test en
+    // r32-gallery-toast falló 1 de 2 corridas completas por eso.
+    const toastItem = toastTitle.closest("li");
+    expect(toastItem).not.toBeNull();
+    await waitFor(() => {
+      expect(
+        within(toastItem as HTMLElement).getByText(
+          /Las salas públicas no tienen galería privada/,
+        ),
+      ).toBeInTheDocument();
+    });
 
     // M1: el toast vive en un viewport por encima de los overlays
-    // fijos z-50 (el modal del dock) y sigue en flujo (no `fixed`).
-    const viewport = toastTitle.closest("ol");
+    // fijos z-50 (el modal del dock) y anclado al viewport visible
+    // (`fixed`, ronda 32: en flujo quedaba fuera de vista con la
+    // página desplazada).
+    const viewport = toastItem!.closest("ol");
     expect(viewport).not.toBeNull();
     expect(viewport!.className).toContain("z-[60]");
-    expect(viewport!.className).toContain("relative");
-    expect(viewport!.className).not.toContain("fixed");
+    expect(viewport!.className).toContain("fixed");
+    expect(viewport!.className).not.toContain("relative");
   });
 
   it("en sala privada abre el panel de la galería de verdad", async () => {
@@ -225,7 +249,7 @@ describe("R28-M: Galería del modal Chat Íntimo", () => {
 });
 
 describe("R28-M: el viewport de toasts pinta por encima de overlays z-50", () => {
-  it("un toast disparado se renderiza en un viewport relative z-[60]", async () => {
+  it("un toast disparado se renderiza en un viewport fixed z-[60]", async () => {
     render(
       <MemoryRouter>
         <Toaster />
@@ -236,6 +260,6 @@ describe("R28-M: el viewport de toasts pinta por encima de overlays z-50", () =>
     const viewport = title.closest("ol");
     expect(viewport).not.toBeNull();
     expect(viewport!.className).toContain("z-[60]");
-    expect(viewport!.className).toContain("relative");
+    expect(viewport!.className).toContain("fixed");
   });
 });

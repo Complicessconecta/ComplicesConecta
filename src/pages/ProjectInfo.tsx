@@ -25,7 +25,7 @@ import {
   Code,
   Smartphone,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
 import { logger } from "@/lib/logger";
 
@@ -631,10 +631,16 @@ const ModeratorApplicationModal = () => {
               htmlFor="terminos-mod"
               className="text-white/90 text-sm leading-relaxed"
             >
-              Acepto los términos y condiciones del programa de moderadores.
-              Entiendo que es una posicin de responsabilidad voluntaria y me
-              comprometo a mantener la confidencialidad y seguir las políticas
-              de la comunidad.
+              Acepto los{" "}
+              <Link
+                to="/terms#modelo-moderacion"
+                className="underline hover:text-white"
+              >
+                términos y condiciones
+              </Link>{" "}
+              del programa de moderadores. Entiendo que es una posición de
+              responsabilidad voluntaria y me comprometo a mantener la
+              confidencialidad y seguir las políticas de la comunidad.
             </Label>
           </div>
 

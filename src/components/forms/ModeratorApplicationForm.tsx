@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Send, Shield, Users, Eye } from "lucide-react";
 import { Button } from "@/components/ui/buttons/Button";
 import {
@@ -371,11 +372,18 @@ export const ModeratorApplicationForm = () => {
               htmlFor="terminos-moderador"
               className="text-white/90 text-sm leading-relaxed"
             >
-              Acepto los términos y condiciones para moderadores. Entiendo que
-              como moderador tendré acceso a contenido sensible y me comprometo
-              a mantener la confidencialidad, actuar con imparcialidad y seguir
-              las políticas de la comunidad. La respuesta será enviada en un
-              plazo máximo de 24 horas a mi correo electrónico.
+              Acepto los{" "}
+              <Link
+                to="/terms#modelo-moderacion"
+                className="underline hover:text-white"
+              >
+                términos y condiciones
+              </Link>{" "}
+              para moderadores. Entiendo que como moderador tendré acceso a
+              contenido sensible y me comprometo a mantener la confidencialidad,
+              actuar con imparcialidad y seguir las políticas de la comunidad.
+              La respuesta será enviada en un plazo máximo de 24 horas a mi
+              correo electrónico.
             </Label>
           </div>
 

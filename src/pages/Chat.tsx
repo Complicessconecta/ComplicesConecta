@@ -75,6 +75,9 @@ import { ChatFileUpload } from "@/components/chat/ChatFileUpload";
 import { VoiceRecorder } from "@/components/chat/VoiceRecorder";
 import { useRealtimeChat } from "@/features/chat/useRealtimeChat";
 import { matchService } from "@/services/social/social/MatchService";
+import { galleryPrivacyService } from "@/services/social/social/GalleryPrivacyService";
+import { getDemoWalletBalance } from "@/lib/demo-wallet";
+import { resolveStoredDemoAccountType } from "@/lib/app-config";
 import { tokenService } from "@/services/payments/TokenService";
 import { recordGalleryCommission } from "@/services/payments/galleryCommission";
 import { supabase } from "@/integrations/supabase/client";
@@ -499,20 +502,56 @@ const Chat = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const handleUnlockGalleryItem = async (itemId: string): Promise<void> => {
     if (!selectedChat) return;
 
-    // Demo: sin usuario real ni backend, el desbloqueo se simula — antes
-    // el botón "Desbloquear (100 CMPX)" no hacía nada en demo (retorno
-    // silencioso por falta de user).
+    // Demo: el desbloqueo SÍ cobra (ronda 32, bloque G2). La rama
+    // anterior lo SIMULABA en local (setState + toast "sin cargo
+    // real") sin llamar al servicio, así que el saldo no se movía
+    // (1300 CMPX tras un desbloqueo de 100 CMPX, test dirigido del
+    // PR #93). El servicio ya debita en demo por diseño (ronda 24):
+    // `GalleryPrivacyService.unlockGallery` → `unlockGalleryDemo`
+    // → `debitDemoWallet(accountType, 100)` + `recordDemoGalleryUnlock`
+    // (24 h, sin doble cobro si ya está vigente). El toast confirma
+    // la deducción con el saldo resultante, medido antes/después
+    // (nunca se afirma un cobro que no ocurrió).
     if (!isProduction) {
       setGalleryProcessing(true);
       try {
+        const accountType = resolveStoredDemoAccountType() ?? "single";
+        const balanceBefore = getDemoWalletBalance(accountType).cmpx;
+        const result = await galleryPrivacyService.unlockGallery(
+          user?.id ?? "",
+          itemId,
+          getGalleryOwnerId() ?? "",
+        );
+        if (!result.success) {
+          toast({
+            title: "CMPX insuficientes",
+            description: result.error || "No tienes suficientes tokens CMPX.",
+            variant: "destructive",
+          });
+          return;
+        }
+        const balanceAfter = getDemoWalletBalance(accountType).cmpx;
+        const charged = balanceBefore - balanceAfter;
         setUnlockedGalleries((prev) => {
           const next = new Set(prev);
           next.add(itemId);
           return next;
         });
         toast({
-          title: "Galería desbloqueada (demo)",
-          description: "Desbloqueo simulado: 100 CMPX (demo, sin cargo real).",
+          title: "Galería desbloqueada",
+          description:
+            charged > 0
+              ? `Se descontaron ${charged} CMPX. Saldo: ${balanceAfter} CMPX.`
+              : "Ya tenías esta galería desbloqueada.",
+        });
+      } catch (error) {
+        logger.error("Error desbloqueando galería", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        toast({
+          title: "Error",
+          description: "No se pudo desbloquear la galería.",
+          variant: "destructive",
         });
       } finally {
         setGalleryProcessing(false);
@@ -1687,7 +1726,20 @@ const Chat = ({ embedded = false }: { embedded?: boolean } = {}) => {
                       // "pending" de inmediato (confirmación visible
                       // aunque el botón se remonte); el estado
                       // persistido se re-lee al reabrir el hilo.
-                      onSent={() => setPhotoAccessStatus("pending")}
+                      // Ronda 32, bloque G2: además se dispara el
+                      // toast — antes no había ninguno (ni el botón
+                      // ni el padre lo disparaban) y el usuario solo
+                      // veía cambiar el botón. El `onSent` solo corre
+                      // tras `result.ok`, así que el toast es solo de
+                      // éxito.
+                      onSent={() => {
+                        setPhotoAccessStatus("pending");
+                        toast({
+                          title: "Solicitud de fotos enviada",
+                          description:
+                            "Tu solicitud quedó registrada como pendiente.",
+                        });
+                      }}
                     />
                   )}
                 </div>

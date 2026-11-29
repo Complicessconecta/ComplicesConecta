@@ -209,33 +209,45 @@ export const ModeratorApplicationForm = () => {
   };
 
   return (
-    <Card className="bg-white/10 backdrop-blur-md border-white/20 shadow-2xl">
+    <Card className="shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-3xl font-bold text-white text-center flex items-center justify-center gap-3">
+        <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white text-center flex items-center justify-center gap-3">
           <Shield className="h-8 w-8" />
           Solicitud para Moderador
         </CardTitle>
-        <p className="text-white/80 text-center mt-2">
+        <p className="text-slate-600 dark:text-white/80 text-center mt-2">
           Únete a nuestro equipo de moderadores y ayuda a mantener una comunidad
           segura y respetuosa.
         </p>
 
         {/* Beneficios de ser moderador */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-          <div className="text-center p-4 bg-white/5 rounded-lg">
+          <div className="text-center p-4 bg-slate-900/5 dark:bg-white/5 rounded-lg">
             <Shield className="h-6 w-6 text-green-400 mx-auto mb-2" />
-            <h4 className="text-white font-semibold">Seguridad</h4>
-            <p className="text-white/70 text-sm">Protege la comunidad</p>
+            <h4 className="text-slate-900 dark:text-white font-semibold">
+              Seguridad
+            </h4>
+            <p className="text-slate-600 dark:text-white/70 text-sm">
+              Protege la comunidad
+            </p>
           </div>
-          <div className="text-center p-4 bg-white/5 rounded-lg">
+          <div className="text-center p-4 bg-slate-900/5 dark:bg-white/5 rounded-lg">
             <Users className="h-6 w-6 text-blue-400 mx-auto mb-2" />
-            <h4 className="text-white font-semibold">Comunidad</h4>
-            <p className="text-white/70 text-sm">Fomenta el respeto</p>
+            <h4 className="text-slate-900 dark:text-white font-semibold">
+              Comunidad
+            </h4>
+            <p className="text-slate-600 dark:text-white/70 text-sm">
+              Fomenta el respeto
+            </p>
           </div>
-          <div className="text-center p-4 bg-white/5 rounded-lg">
+          <div className="text-center p-4 bg-slate-900/5 dark:bg-white/5 rounded-lg">
             <Eye className="h-6 w-6 text-purple-400 mx-auto mb-2" />
-            <h4 className="text-white font-semibold">Supervisión</h4>
-            <p className="text-white/70 text-sm">Monitorea contenido</p>
+            <h4 className="text-slate-900 dark:text-white font-semibold">
+              Supervisión
+            </h4>
+            <p className="text-slate-600 dark:text-white/70 text-sm">
+              Monitorea contenido
+            </p>
           </div>
         </div>
       </CardHeader>
@@ -245,24 +257,24 @@ export const ModeratorApplicationForm = () => {
           {/* Datos Personales */}
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Nombre Completo *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Nombre Completo *
+              </Label>
               <Input
                 value={formData.nombre}
                 onChange={(e) => handleInputChange("nombre", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="Tu nombre completo"
                 required
               />
             </div>
             <div>
-              <Label className="text-white">Edad *</Label>
+              <Label className="text-slate-900 dark:text-white">Edad *</Label>
               <Input
                 type="number"
                 min="18"
                 max="80"
                 value={formData.edad}
                 onChange={(e) => handleInputChange("edad", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="18"
                 required
               />
@@ -271,22 +283,24 @@ export const ModeratorApplicationForm = () => {
 
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Teléfono *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Teléfono *
+              </Label>
               <Input
                 value={formData.telefono}
                 onChange={(e) => handleInputChange("telefono", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="+52 55 1234 5678"
                 required
               />
             </div>
             <div>
-              <Label className="text-white">Correo Electrónico *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Correo Electrónico *
+              </Label>
               <Input
                 type="email"
                 value={formData.correo}
                 onChange={(e) => handleInputChange("correo", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="tu@email.com"
                 required
               />
@@ -295,14 +309,16 @@ export const ModeratorApplicationForm = () => {
 
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Disponibilidad *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Disponibilidad *
+              </Label>
               <Select
                 value={formData.disponibilidad}
                 onValueChange={(value: string) =>
                   handleInputChange("disponibilidad", value)
                 }
               >
-                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectTrigger>
                   <SelectValue placeholder="Selecciona tu disponibilidad" />
                 </SelectTrigger>
                 <SelectContent>
@@ -315,14 +331,16 @@ export const ModeratorApplicationForm = () => {
               </Select>
             </div>
             <div>
-              <Label className="text-white">Zona Horaria *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Zona Horaria *
+              </Label>
               <Select
                 value={formData.zonaHoraria}
                 onValueChange={(value: string) =>
                   handleInputChange("zonaHoraria", value)
                 }
               >
-                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectTrigger>
                   <SelectValue placeholder="Selecciona tu zona horaria" />
                 </SelectTrigger>
                 <SelectContent>
@@ -337,22 +355,26 @@ export const ModeratorApplicationForm = () => {
           </div>
 
           <div>
-            <Label className="text-white">Experiencia en Moderación *</Label>
+            <Label className="text-slate-900 dark:text-white">
+              Experiencia en Moderación *
+            </Label>
             <Textarea
               value={formData.experiencia}
               onChange={(e) => handleInputChange("experiencia", e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50 min-h-[100px]"
+              className="min-h-[100px]"
               placeholder="Describe tu experiencia previa en moderación de comunidades, redes sociales, foros, etc. Si no tienes experiencia, explica por qué te interesa este rol..."
               required
             />
           </div>
 
           <div>
-            <Label className="text-white">Motivación y Enfoque *</Label>
+            <Label className="text-slate-900 dark:text-white">
+              Motivación y Enfoque *
+            </Label>
             <Textarea
               value={formData.motivacion}
               onChange={(e) => handleInputChange("motivacion", e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50 min-h-[120px]"
+              className="min-h-[120px]"
               placeholder="¿Por qué quieres ser moderador de ComplicesConecta? ¿Cómo manejarías situaciones conflictivas? ¿Qué estrategias usarías para mantener un ambiente respetuoso?"
               required
             />
@@ -366,16 +388,15 @@ export const ModeratorApplicationForm = () => {
               onCheckedChange={(checked: boolean) =>
                 handleInputChange("aceptaTerminos", !!checked)
               }
-              className="border-white/30"
             />
             <Label
               htmlFor="terminos-moderador"
-              className="text-white/90 text-sm leading-relaxed"
+              className="text-slate-700 dark:text-white/90 text-sm leading-relaxed"
             >
               Acepto los{" "}
               <Link
                 to="/terms#modelo-moderacion"
-                className="underline hover:text-white"
+                className="underline hover:text-slate-900 dark:hover:text-white"
               >
                 términos y condiciones
               </Link>{" "}
@@ -388,11 +409,11 @@ export const ModeratorApplicationForm = () => {
           </div>
 
           {/* Información adicional */}
-          <div className="bg-white/5 p-4 rounded-lg border border-white/10">
-            <h4 className="text-white font-semibold mb-2">
+          <div className="bg-slate-900/5 dark:bg-white/5 p-4 rounded-lg border border-slate-200 dark:border-white/10">
+            <h4 className="text-slate-900 dark:text-white font-semibold mb-2">
               Responsabilidades del Moderador:
             </h4>
-            <ul className="text-white/80 text-sm space-y-1">
+            <ul className="text-slate-600 dark:text-white/80 text-sm space-y-1">
               <li>• Revisar y moderar contenido reportado</li>
               <li>• Responder consultas de la comunidad</li>
               <li>• Aplicar políticas de manera consistente</li>

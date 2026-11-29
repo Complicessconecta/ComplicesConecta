@@ -38,6 +38,20 @@ export default function ProjectInfo() {
 
   return (
     <div className="min-h-screen bg-linear-to-br from-purple-900 via-purple-800 to-blue-900">
+      {/* RONDA 34 (P-37): el fondo de la página es un gradiente fijo a
+          la ventana, no solo al contenido: sin esta capa, al final de la
+          página (tras el contenido, en la zona del ChatFab y el dock)
+          se veía el fondo claro del body/capa fija con la nieve rosa
+          (franja clara con puntos rosas al pie). La capa pinta DEBAJO
+          del contenido (z -10 dentro del contexto z-10 de
+          PageBackground) y ENCIMA de la capa fija clara de
+          UnifiedBackground, así que la nieve rosa queda oculta tras el
+          morado también al pie — igual que ya lo estaba tras el
+          contenido. pointer-events-none: nunca intercepta clics. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-linear-to-br from-purple-900 via-purple-800 to-blue-900"
+      />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
@@ -256,21 +270,21 @@ export default function ProjectInfo() {
               ) : (
                 <div className="prose prose-invert max-w-none">
                   <h1 className="text-4xl font-bold text-white mb-6">
-                    ??? Programa de Moderadores
+                    🛡️ Programa de Moderadores
                   </h1>
 
                   <div className="bg-blue-500/20 border border-blue-500/30 rounded-lg p-4 mb-6">
                     <h2 className="text-2xl font-bold text-blue-400 mb-2">
-                      ?? nete al Equipo de Moderación
+                      🤝 Únete al Equipo de Moderación
                     </h2>
                     <p className="text-white">
-                      Aydanos a mantener ComplicesConecta como una comunidad
+                      Ayúdanos a mantener ComplicesConecta como una comunidad
                       segura y respetuosa.
                     </p>
                   </div>
 
                   <h2 className="text-2xl font-bold text-white mb-4">
-                    ?? Qu hace un Moderador?
+                    ❓ ¿Qué hace un Moderador?
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
                     <li> Revisar reportes de usuarios y contenido</li>
@@ -281,24 +295,24 @@ export default function ProjectInfo() {
                   </ul>
 
                   <h2 className="text-2xl font-bold text-white mb-4">
-                    ? Beneficios
+                    🎁 Beneficios
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
                     <li> Acceso anticipado a nuevas funciones</li>
                     <li> Tokens CMPX adicionales mensuales</li>
                     <li> Badge especial de Moderador</li>
-                    <li> Participacin en decisiones de la comunidad</li>
+                    <li> Participación en decisiones de la comunidad</li>
                     <li> Experiencia en moderación de plataformas</li>
                   </ul>
 
                   <h2 className="text-2xl font-bold text-white mb-4">
-                    ?? Requisitos
+                    📋 Requisitos
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
                     <li> Mayor de 21 años</li>
                     <li> Usuario activo de la plataforma</li>
                     <li> Disponibilidad de al menos 10 horas semanales</li>
-                    <li> Excelente comunicacin y criterio</li>
+                    <li> Excelente comunicación y criterio</li>
                     <li> Compromiso con la seguridad de la comunidad</li>
                   </ul>
 
@@ -317,7 +331,7 @@ export default function ProjectInfo() {
                 <div className="flex items-center gap-3">
                   <Lock className="h-5 w-5 text-yellow-400" />
                   <span className="text-white font-medium">
-                    Información Tcnica Detallada
+                    Información Técnica Detallada
                   </span>
                 </div>
                 <Dialog>
@@ -326,15 +340,15 @@ export default function ProjectInfo() {
                       Ver Detalles
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="bg-gray-900 border-white/20 max-w-4xl max-h-[80vh] overflow-y-auto">
+                  <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
-                      <DialogTitle className="text-white">
-                        Información Tcnica del Proyecto
+                      <DialogTitle>
+                        Información Técnica del Proyecto
                       </DialogTitle>
                     </DialogHeader>
-                    <div className="text-white/90 space-y-4">
+                    <div className="text-slate-700 dark:text-white/90 space-y-4">
                       <h3 className="text-lg font-semibold text-blue-400">
-                        Stack Tecnolgico
+                        Stack Tecnológico
                       </h3>
                       <p>
                         React 18.3.1, TypeScript, Tailwind CSS, Supabase,
@@ -346,7 +360,7 @@ export default function ProjectInfo() {
                       </h3>
                       <div className="grid grid-cols-2 gap-4">
                         <div>Archivos: 220+</div>
-                        <div>Lneas de cdigo: 35,000+</div>
+                        <div>Líneas de código: 35,000+</div>
                         <div>Componentes: 55+</div>
                         <div>Tablas DB: 20</div>
                       </div>
@@ -375,7 +389,7 @@ export default function ProjectInfo() {
               <CardContent className="p-6 text-center">
                 <Code className="h-8 w-8 text-blue-400 mx-auto mb-3" />
                 <h3 className="text-lg font-semibold text-white mb-2">
-                  Cdigo Fuente
+                  Código Fuente
                 </h3>
                 <p className="text-blue-200 text-sm mb-4">
                   Accede al repositorio completo en GitHub
@@ -466,7 +480,7 @@ const ModeratorApplicationModal = () => {
     if (!formData.aceptaTerminos) {
       toast({
         variant: "destructive",
-        title: "Trminos requeridos",
+        title: "Términos requeridos",
         description: "Debes aceptar los términos y condiciones",
       });
       return;
@@ -489,7 +503,7 @@ const ModeratorApplicationModal = () => {
     setIsSubmitting(true);
 
     try {
-      logger.info("?? Enviando solicitud de moderador:", {
+      logger.info("📝 Enviando solicitud de moderador:", {
         nombre: formData.nombre,
         correo: formData.correo,
       });
@@ -497,7 +511,7 @@ const ModeratorApplicationModal = () => {
       // Simular envo de solicitud (sin usar Supabase por ahora)
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      logger.info("? Solicitud de moderador enviada exitosamente (simulado)");
+      logger.info("✅ Solicitud de moderador enviada exitosamente (simulado)");
 
       toast({
         title: "Solicitud enviada exitosamente!",
@@ -516,7 +530,7 @@ const ModeratorApplicationModal = () => {
         aceptaTerminos: false,
       });
     } catch (error: any) {
-      logger.error("? Error al enviar solicitud de moderador:", {
+      logger.error("❌ Error al enviar solicitud de moderador:", {
         error: error.message,
       });
 
@@ -539,9 +553,9 @@ const ModeratorApplicationModal = () => {
           Solicitar ser Moderador
         </Button>
       </DialogTrigger>
-      <DialogContent className="bg-gray-900 border-white/20 max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-white flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
             Solicitud de Moderador
           </DialogTitle>
@@ -550,22 +564,24 @@ const ModeratorApplicationModal = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Nombre Completo *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Nombre Completo *
+              </Label>
               <Input
                 value={formData.nombre}
                 onChange={(e) => handleInputChange("nombre", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="Tu nombre completo"
                 required
               />
             </div>
             <div>
-              <Label className="text-white">Correo Electrnico *</Label>
+              <Label className="text-slate-900 dark:text-white">
+                Correo Electrónico *
+              </Label>
               <Input
                 type="email"
                 value={formData.correo}
                 onChange={(e) => handleInputChange("correo", e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
                 placeholder="tu@email.com"
                 required
               />
@@ -573,47 +589,49 @@ const ModeratorApplicationModal = () => {
           </div>
 
           <div>
-            <Label className="text-white">Telfono</Label>
+            <Label className="text-slate-900 dark:text-white">Teléfono</Label>
             <Input
               value={formData.telefono}
               onChange={(e) => handleInputChange("telefono", e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
               placeholder="+52 55 1234 5678"
             />
           </div>
 
           <div>
-            <Label className="text-white">Experiencia en Moderación *</Label>
+            <Label className="text-slate-900 dark:text-white">
+              Experiencia en Moderación *
+            </Label>
             <Textarea
               value={formData.experiencia}
               onChange={(e) => handleInputChange("experiencia", e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50 min-h-[80px]"
-              placeholder="Describe tu experiencia previa en moderación o gestin de comunidades..."
+              className="min-h-[80px]"
+              placeholder="Describe tu experiencia previa en moderación o gestión de comunidades..."
               required
             />
           </div>
 
           <div>
-            <Label className="text-white">
-              Por qu quieres ser moderador? *
+            <Label className="text-slate-900 dark:text-white">
+              ¿Por qué quieres ser moderador? *
             </Label>
             <Textarea
               value={formData.motivacion}
               onChange={(e) => handleInputChange("motivacion", e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50 min-h-[80px]"
-              placeholder="Cuntanos tu motivacin para ser parte del equipo de moderación..."
+              className="min-h-[80px]"
+              placeholder="Cuéntanos tu motivación para ser parte del equipo de moderación..."
               required
             />
           </div>
 
           <div>
-            <Label className="text-white">Disponibilidad Semanal</Label>
+            <Label className="text-slate-900 dark:text-white">
+              Disponibilidad Semanal
+            </Label>
             <Input
               value={formData.disponibilidad}
               onChange={(e) =>
                 handleInputChange("disponibilidad", e.target.value)
               }
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
               placeholder="Ej: 15 horas, horarios flexibles"
             />
           </div>
@@ -625,16 +643,15 @@ const ModeratorApplicationModal = () => {
               onCheckedChange={(checked) =>
                 handleInputChange("aceptaTerminos", checked)
               }
-              className="border-white/30"
             />
             <Label
               htmlFor="terminos-mod"
-              className="text-white/90 text-sm leading-relaxed"
+              className="text-slate-700 dark:text-white/90 text-sm leading-relaxed"
             >
               Acepto los{" "}
               <Link
                 to="/terms#modelo-moderacion"
-                className="underline hover:text-white"
+                className="underline hover:text-slate-900 dark:hover:text-white"
               >
                 términos y condiciones
               </Link>{" "}

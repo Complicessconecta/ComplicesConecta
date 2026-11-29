@@ -238,12 +238,17 @@ export const MainLayout = () => {
   // paga la descarga en frío del chunk `pages-chat` (1.578 kB).
   // Arrancar la descarga con el layout es lo que la deja caliente a
   // tiempo; el `.catch` es porque `loadChatModule` ahora acota la
-  // espera a 6 s y la precarga en segundo plano no debe dejar un
+  // espera a 15 s y la precarga en segundo plano no debe dejar un
   // rechazo sin manejar (la descarga real sigue en curso y el dock
   // la reutiliza al abrirse).
   useEffect(() => {
-    void loadChatModule().catch(() => {
-      // Precarga en segundo plano: el dock reintentará al abrirse.
+    void loadChatModule().catch((error: unknown) => {
+      // RONDA 34: ya no se traga en silencio — el error lleva el
+      // motivo y el tiempo del intento (ver loadChatModule) y esta
+      // es la única señal de un fallo de descarga en segundo plano
+      // antes de que el dock lo muestre. El dock reintentará con un
+      // import fresco al abrirse.
+      console.error("[ChatDock] precarga del chat falló:", error);
     });
   }, []);
 
@@ -459,8 +464,21 @@ export const MainLayout = () => {
           </div>
         )}
 
-        {/* Chat FAB: RONDA 5 — ya no se renderiza flotante aquí. Vive en
-            flujo al final del contenido (ver debajo de </main>). */}
+        {/* Chat FAB: RONDA 5 — ya no se renderizaba flotante aquí.
+            RONDA 34 (P-38, stream B): vuelve a ser FIJO (abajo
+            centrado) — ver el contenedor debajo de </main>. La
+            píldora en flujo al final del contenido obligaba a bajar
+            hasta el pie de /faq para pulsarla: en escritorio el
+            navegador desplazaba la página hasta el footer para
+            alcanzar el botón y ahí se quedaba tras cerrar el panel
+            (test dirigido PR #95, ítem 6, FAIL en 1920×1000). La
+            píldora en sí no cambia (mismo componente, mismo texto,
+            nunca burbuja redonda — rondas 5/6); solo su contenedor
+            es fijo, así se alcanza desde cualquier scroll sin mover
+            la página. El contenedor es `pointer-events-none` y solo
+            la píldora recibe toques, para no tapar clics del
+            contenido inferior. Se oculta con el dock abierto para
+            no flotar bajo su propio panel. */}
 
         {/* Chat Dock in-app */}
         {hasSession && showChatFab && (
@@ -532,16 +550,19 @@ export const MainLayout = () => {
           </div>
         </main>
 
-        {/* Chat: botón en flujo al final del contenido de la página
-            (RONDA 5: ya no es un FAB `fixed bottom-24 right-4` que
-            seguía al scroll y tapaba contenido; en rutas de perfil no
-            se muestra porque el chat ya vive en el dock).
-            RONDA 6 (punto 2): centrado y en píldora con texto (ver
-            ChatFab): abajo a la derecha y redondo se seguía leyendo
-            como burbuja flotante en páginas cortas (404, /matches). */}
-        {showChatFab && (
-          <div className="flex justify-center px-4 py-3">
-            <ChatFab onOpen={() => setIsChatOpen(true)} />
+        {/* Chat: píldora "Abrir Chat" FIJA abajo centrada (RONDA 34,
+            P-38 — ver el comentario junto al dock, arriba): en flujo
+            al final del contenido obligaba a bajar hasta el pie de
+            la página para pulsarla y la página se quedaba en el
+            footer tras cerrar el panel. Fija se alcanza desde
+            cualquier scroll sin mover la página, en escritorio y en
+            móvil. El contenedor es `pointer-events-none` y solo la
+            píldora recibe toques; se oculta con el dock abierto. */}
+        {showChatFab && !isChatOpen && (
+          <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none">
+            <div className="pointer-events-auto">
+              <ChatFab onOpen={() => setIsChatOpen(true)} />
+            </div>
           </div>
         )}
 
@@ -743,9 +764,33 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
   // NO reintenta el chunk (vuelve a lanzar el mismo error y
   // "Reintentar" era un botón muerto). Recrearlo sí vuelve a descargar.
   const [ChatLazy, setChatLazy] = useState(() => lazy(loadChatModule));
+  // RONDA 34 (L33, stream A) — cada APERTURA crea un lazy nuevo.
+  //
+  // `handleRetry` (abajo) ya recreaba el lazy, pero SOLO en el camino
+  // "Reintentar". ChatDock se mantiene montado entre aperturas
+  // (MainLayout no se desmonta entre navegaciones SPA y el dock solo
+  // devuelve `null` al cerrarse): un simple cerrar/reabrir
+  // reutilizaba el lazy envenenado — el boundary se remontaba limpio
+  // pero renderizaba EL MISMO lazy, que volvía a lanzar el rechazo
+  // cacheado al instante, SIN tocar la red. Por eso cada apertura
+  // (transición cerrado → abierto) recrea el lazy y remonta el
+  // boundary: la apertura empieza siempre un import genuinamente
+  // fresco (del módulo ya en caché resuelve al instante; si no lo
+  // está, es una descarga fresca). Ajuste de estado durante el render
+  // (patrón React para "al cambiar la prop"): React re-renderiza
+  // antes de confirmar, así que el primer render confirmado de la
+  // apertura ya usa el lazy nuevo.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setChatLazy(() => lazy(loadChatModule));
+      setErrorKey((prev) => prev + 1);
+    }
+  }
   // RONDA 9 (stream C, punto 5) — VIGILANTE DE CARGA DEL DOCK.
   //
-  // El camino ronda 8 (timeout 6 s en loadChatModule → boundary) cubre
+  // El camino ronda 8 (timeout 15 s en loadChatModule → boundary) cubre
   // el chunk que tarda o rechaza, y el test r9-stream-c lo prueba con
   // el ChatDock real. Pero el test de verificación de la ronda 8 vio el
   // modal quedarse en "Cargando chat…" >10 s / 15 s SIN que el boundary

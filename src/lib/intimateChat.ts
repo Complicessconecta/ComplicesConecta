@@ -90,17 +90,24 @@ function importChatChunk(): Promise<ChatModule> {
 
 export async function loadChatModule(): Promise<ChatModule> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // RONDA 34: marca de tiempo del intento y si venció el tope. El
+  // error que sube lleva el motivo y el tiempo del intento (ver el
+  // `catch`): es la evidencia que distingue un tope agotado contra
+  // una descarga pendiente de un fallo de descarga — la línea
+  // `[ChatDock]` / `[ChatIntimo]` que lo registra la pone quien
+  // llama (boundary o precarga), no el loader.
+  const startedAt = Date.now();
+  let timedOut = false;
   try {
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () =>
-          reject(
-            new Error(
-              `Chat chunk timeout (${CHAT_LOAD_TIMEOUT_MS} ms sin resolver)`,
-            ),
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(
+          new Error(
+            `Chat chunk timeout (${CHAT_LOAD_TIMEOUT_MS} ms sin resolver)`,
           ),
-        CHAT_LOAD_TIMEOUT_MS,
-      );
+        );
+      }, CHAT_LOAD_TIMEOUT_MS);
     });
     // RONDA 33 (stream D): UN reintento ante RECHAZO del import, el
     // mismo que el loader de ruta lazyWithDefault (src/App.tsx:77-78,
@@ -118,6 +125,26 @@ export async function loadChatModule(): Promise<ChatModule> {
     // sigue en curso y reintentarla sería esperar la misma descarga.
     const attempt = importChatChunk().catch(() => importChatChunk());
     return await Promise.race([attempt, timeout]);
+  } catch (error) {
+    // RONDA 34: el error lleva el motivo y el tiempo del intento —
+    // `timeout` (la carrera agotó los 15 s contra una descarga
+    // pendiente) o `descarga` (el `import()` rechazó) — con los ms
+    // desde que empezó el intento. El mensaje original se conserva
+    // íntegro detrás, así que las aserciones existentes sobre él
+    // (`/timeout/i`, `/Failed to fetch/`) siguen valiendo. Quien
+    // registra la línea `[ChatDock]` / `[ChatIntimo]` es el boundary
+    // o la precarga que recibe este error, no el loader: UNA línea
+    // por intento fallido, con el motivo y el tiempo en el mensaje.
+    const elapsedMs = Date.now() - startedAt;
+    const kind = timedOut ? "timeout" : "descarga";
+    const originalMessage =
+      error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Chat chunk (${kind}, ${elapsedMs} ms): ${originalMessage}`,
+      // RONDA 34 (cierre): la regla `preserve-caught-error` exige
+      // conservar el error original como `cause` del nuevo.
+      { cause: error },
+    );
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

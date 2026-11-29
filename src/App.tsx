@@ -108,7 +108,20 @@ const FAQ = lazyWithDefault(() => import("@/pages/FAQ"));
 const importTermsChunk = () => import("@/pages/Terms");
 const Privacy = lazyWithDefault(() => import("@/pages/Privacy"));
 const Support = lazyWithDefault(() => import("@/pages/Support"));
-const ProjectInfo = lazyWithDefault(() => import("@/pages/ProjectInfo"));
+// RONDA 34 (stream D, P-39): /project-info ya NO es un `lazy`
+// pelado. Observación del test dirigido de PR #94 (ronda 33,
+// 2026-11-28 22:49–22:51 CST): la ruta tardó >15 s en resolver
+// una vez y ~10 s tras recargar, sin panel de error — mismo defecto
+// P-29 que /terms y /moderator-request en la ronda 33 (y /feed en
+// la ronda 30, /profiles en la 27, /ai-help en la 28): `lazy`
+// pelado bajo el Suspense de MainLayout, sin tope ni salida; un
+// chunk colgado deja el PageLoader para siempre y solo la recarga
+// manual lo reinicia. Mismo fix: ImperativeLazyRoute con tope de
+// 15 s y error con Reintentar; importador const a nivel de módulo
+// (identidad estable). La pestaña "Moderadores" de /project-info es
+// la vía logueada a la solicitud de moderador (P-30, ronda 33), así
+// que el stall aquí bloqueaba ese camino entero.
+const importProjectInfoChunk = () => import("@/pages/ProjectInfo");
 const Security = lazyWithDefault(() => import("@/pages/Security"));
 const Guidelines = lazyWithDefault(() => import("@/pages/Guidelines"));
 const Legal = lazyWithDefault(() => import("@/pages/Legal"));
@@ -524,7 +537,15 @@ const App = () => {
                               <Route path="/shop" element={<Shop />} />
                               <Route
                                 path="/project-info"
-                                element={<ProjectInfo />}
+                                element={
+                                  <ImperativeLazyRoute
+                                    importer={importProjectInfoChunk}
+                                    chunkName="pages-project-info"
+                                    errorTitle="No se pudo cargar la información del proyecto"
+                                    fallbackPath="/"
+                                    fallbackLabel="Volver al inicio"
+                                  />
+                                }
                               />
                               <Route
                                 path="/admin"

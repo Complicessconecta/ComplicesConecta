@@ -237,7 +237,16 @@ describe("R32-G2: desbloquear en demo debita 100 CMPX y lo confirma con toast", 
     expect(toastTitle).toBeInTheDocument();
     // ...Y el saldo refleja el cobro: 1250 → 1150.
     expect(getDemoWalletBalance("single").cmpx).toBe(1150);
-    await screen.findByText(/Se descontaron 100 CMPX\. Saldo: 1150 CMPX/);
+    // RONDA 33 (parent): Radix renderiza el texto del toast DOS veces
+    // (toast visible + región aria-live oculta) — un `findByText` global
+    // es ambiguo y falla según el timing (flake en la corrida 2 del
+    // parent y en 1 de 3 aisladas). Se busca DENTRO del toast visible,
+    // mismo patrón que el test de guarda de este archivo.
+    const toastItem = toastTitle.closest("li");
+    expect(toastItem).not.toBeNull();
+    await within(toastItem as HTMLElement).findByText(
+      /Se descontaron 100 CMPX\. Saldo: 1150 CMPX/,
+    );
 
     const img = document.querySelector(
       'img[alt="Foto privada 1"]',

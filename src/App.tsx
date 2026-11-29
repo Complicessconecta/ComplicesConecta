@@ -91,7 +91,21 @@ const Dashboard = lazyWithDefault(() => import("@/pages/Dashboard"));
 
 // Secondary pages - loaded on demand
 const FAQ = lazyWithDefault(() => import("@/pages/FAQ"));
-const Terms = lazyWithDefault(() => import("@/pages/Terms"));
+// RONDA 33 (stream B, P-29): /terms ya NO es un `lazy` pelado. El
+// checkbox "términos y condiciones" de /moderator-request (href
+// correcto, /terms#modelo-moderacion) se quedó en PageLoader
+// ("Cargando...") 60 s+ y 30 s+ en el test dirigido de PR #94
+// (2026-11-28 20:33–20:49 CST, 2/2); solo la recarga manual
+// renderizó /terms §8. Misma exposición al retry perdido del
+// Suspense que /feed (ronda 30), /profiles (ronda 27) y /ai-help
+// (ronda 28): el chunk `Terms` mide solo 16 kB (4,4 kB gzip) — no
+// es tamaño, es una descarga colgada sin cota. ImperativeLazyRoute
+// carga el chunk con tope de 15 s y error con Reintentar; el
+// importador es const a nivel de módulo (identidad estable), igual
+// que importFeedChunk. No hay const lazy de Terms: se importa
+// inline en la ruta (también en /docs/legal/terms, que reutiliza
+// la misma página).
+const importTermsChunk = () => import("@/pages/Terms");
 const Privacy = lazyWithDefault(() => import("@/pages/Privacy"));
 const Support = lazyWithDefault(() => import("@/pages/Support"));
 const ProjectInfo = lazyWithDefault(() => import("@/pages/ProjectInfo"));
@@ -231,9 +245,14 @@ const AdminModerators = lazyWithDefault(
 const AdminAnalytics = lazyWithDefault(
   () => import("@/pages/admin/AdminAnalytics"),
 );
-const ModeratorRequest = lazyWithDefault(
-  () => import("@/pages/ModeratorRequest"),
-);
+// RONDA 33 (stream B, P-29): /moderator-request ya NO es un `lazy`
+// pelado. La navegación "Aplicar Ahora" → /moderator-request también
+// se quedó en PageLoader ("Cargando...") en el mismo test dirigido
+// de PR #94: mismo patrón que /terms (arriba) — chunk propio de solo
+// 17 kB (4,5 kB gzip), descarga colgada sin cota bajo el Suspense de
+// MainLayout. Mismo fix: ImperativeLazyRoute con tope de 15 s y
+// error con Reintentar; importador const a nivel de módulo.
+const importModeratorRequestChunk = () => import("@/pages/ModeratorRequest");
 const Moderators = lazyWithDefault(() => import("@/pages/Moderators"));
 const Blog = lazyWithDefault(() => import("@/pages/Blog"));
 const ChatAuthenticated = lazyWithDefault(
@@ -461,7 +480,18 @@ const App = () => {
                                 }
                               />
                               <Route path="/support" element={<Support />} />
-                              <Route path="/terms" element={<Terms />} />
+                              <Route
+                                path="/terms"
+                                element={
+                                  <ImperativeLazyRoute
+                                    importer={importTermsChunk}
+                                    chunkName="pages-terms"
+                                    errorTitle="No se pudo cargar los términos y condiciones"
+                                    fallbackPath="/"
+                                    fallbackLabel="Volver al inicio"
+                                  />
+                                }
+                              />
                               <Route path="/privacy" element={<Privacy />} />
                               <Route
                                 path="/tokens-info"
@@ -559,7 +589,15 @@ const App = () => {
                                 (FAIL 5). */}
                               <Route
                                 path="/docs/legal/terms"
-                                element={<Terms />}
+                                element={
+                                  <ImperativeLazyRoute
+                                    importer={importTermsChunk}
+                                    chunkName="pages-terms"
+                                    errorTitle="No se pudo cargar los términos y condiciones"
+                                    fallbackPath="/docs/legal"
+                                    fallbackLabel="Volver a documentos legales"
+                                  />
+                                }
                               />
                               <Route
                                 path="/docs/legal/privacy"
@@ -699,7 +737,15 @@ const App = () => {
                               />
                               <Route
                                 path="/moderator-request"
-                                element={<ModeratorRequest />}
+                                element={
+                                  <ImperativeLazyRoute
+                                    importer={importModeratorRequestChunk}
+                                    chunkName="pages-moderator-request"
+                                    errorTitle="No se pudo cargar la solicitud de moderador"
+                                    fallbackPath="/"
+                                    fallbackLabel="Volver al inicio"
+                                  />
+                                }
                               />
                               <Route path="/blog" element={<Blog />} />
                               <Route

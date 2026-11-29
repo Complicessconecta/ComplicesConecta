@@ -70,9 +70,13 @@ export function openIntimateChat(): void {
  * 2. MainLayout precarga el chunk AL MONTAR, no a los 2 s ni en idle:
  *    en cuanto entra a cualquier página, la descarga ya corre y el
  *    dock la encuentra caliente.
- * 3. Sin reintento automático aquí: el de la ronda 7 solo cubría el
- *    rechazo y alargaba el stall; el reintento es el botón del
- *    boundary, que recrea el lazy (ver ChatIntimo / ChatDock).
+ * 3. RONDA 33 (stream D): UN reintento ante rechazo del import,
+ *    dentro del mismo tope de 15 s (ver loadChatModule): el mismo que
+ *    el loader de ruta lazyWithDefault. El de la ronda 7 solo cubría
+ *    el rechazo y alargaba el stall porque NO tenía tope; este no
+ *    alarga nada (la carrera sigue siendo de 15 s) y el reintento
+ *    manual sigue siendo el botón del boundary, que recrea el lazy
+ *    (ver ChatIntimo / ChatDock).
  */
 export const CHAT_LOAD_TIMEOUT_MS = 15000;
 
@@ -98,7 +102,22 @@ export async function loadChatModule(): Promise<ChatModule> {
         CHAT_LOAD_TIMEOUT_MS,
       );
     });
-    return await Promise.race([importChatChunk(), timeout]);
+    // RONDA 33 (stream D): UN reintento ante RECHAZO del import, el
+    // mismo que el loader de ruta lazyWithDefault (src/App.tsx:77-78,
+    // src/utils/lazyWithDefault.ts: `.catch(() => importer())`). Sin
+    // él, un fallo transitorio de descarga del chunk rechazaba el
+    // import y el dock mostraba el error al instante, mientras la
+    // ruta lo enmascaraba con su reintento automático (P-28: el dock
+    // falla en 5-10 s y /chat-intimo carga al instante). El reintento
+    // va DENTRO del mismo tope de 15 s (la carrera no se alarga: el
+    // spinner sigue sin poder pasar de ~15 s): si el primer import
+    // sigue pendiente, el segundo lo comparte (dedup nativo del
+    // navegador, sin descarga extra); si ya rechazó, el mapa de
+    // módulos quedó limpio y el segundo import es una descarga fresca.
+    // Solo se reintenta el rechazo: si vence el tope, la descarga
+    // sigue en curso y reintentarla sería esperar la misma descarga.
+    const attempt = importChatChunk().catch(() => importChatChunk());
+    return await Promise.race([attempt, timeout]);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

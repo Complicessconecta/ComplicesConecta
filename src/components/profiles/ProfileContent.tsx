@@ -244,6 +244,13 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
       undefined,
       galleryIsDemo,
     );
+    // Ronda 39b (P-44, instrumentación [toast-diag]): si este log
+    // falta en la consola viva, el handler no llegó al toast (C1).
+    console.info(
+      "[toast-diag] request result",
+      result.ok,
+      result.error ?? null,
+    );
     if (result.ok) {
       // Ronda 37 (stream B, baldosa privada): el estado de la
       // baldosa se fija desde el resultado. En real no hay evento

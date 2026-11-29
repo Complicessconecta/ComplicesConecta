@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Building,
@@ -33,8 +33,6 @@ import {
 import {
   clearClubDemoAdminSession,
   closeClubDemoSession,
-  enterClubDemoAdminSession,
-  hasClubDemoAdminSession,
 } from "@/lib/clubDemoSession";
 
 const DEMO_CLUB: ClubEntity = {
@@ -325,18 +323,35 @@ export const ClubsDemo = () => {
   const location = useLocation();
   // Ronda 14, stream E (revierte la decisión de la ronda 3): /clubs/demo
   // abre en vista PÚBLICA por defecto — el visitante ve los demos del
-  // club y solo entra al admin si quiere publicar su club, por la acción
-  // explícita "Panel Admin". La vista admin exige la sesión demo del
-  // club (`demo_club_admin`): sin ella, una visita — también tras un
-  // logout — muestra la vista pública, no el admin.
-  // Ronda 15, stream B: la ronda 14 solo cerró la rama admin
+  // club. Ronda 15, stream B: la ronda 14 solo cerró la rama admin
   // (`showAdminPanel`); la vista pública seguía renderizando
   // <ClubProfileAdmin /> incondicional al final, así que el panel se
   // veía al bajar sin sesión. Ya no: el panel solo vive en la rama
   // admin de abajo.
-  const [showAdminPanel, setShowAdminPanel] = useState(() =>
-    hasClubDemoAdminSession(),
-  );
+  // P-64 (2026-11-29): el admin es SOLO de la visita actual. La
+  // marca persistida `demo_club_admin` se retira: `showAdminPanel`
+  // inicializa en `false` siempre y ya no se lee ni se escribe aquí
+  // (una marca heredada de una build anterior NO abre el admin).
+  // La entrada explícita vive en la sección de administración
+  // (/admin/dashboard, "Vista previa del panel del club demo") y
+  // llega como pase de una visita en `location.state`
+  // (`{ enterAdmin: true }`), consumido al montar.
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  // P-64: pase de una visita desde la sección de administración.
+  // Se consume al montar (replace sin state): una recarga vuelve a
+  // la vista pública, porque el pase ya no está en el historial.
+  // `sessionStorage` no sirve aquí: sobrevive a la recarga en la
+  // misma pestaña y el dirigido (paso 3) fallaría.
+  const enterAdminConsumedRef = useRef(false);
+  useEffect(() => {
+    if (enterAdminConsumedRef.current) return;
+    const state = location.state as { enterAdmin?: boolean } | null;
+    if (state?.enterAdmin === true) {
+      enterAdminConsumedRef.current = true;
+      setShowAdminPanel(true);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, navigate]);
   // "Volver" vuelve al paso anterior del flujo del que se vino: la
   // entrada desde el directorio /clubs vuelve a /clubs; sin origen (o
   // desde el listado público) vuelve a /clubs-public. Antes iba siempre
@@ -345,36 +360,20 @@ export const ClubsDemo = () => {
     (location.state as { from?: string } | null)?.from === "/clubs"
       ? "/clubs"
       : "/clubs-public";
-  // ¿Hay sesión de admin del club demo? Solo esa sesión muestra el
-  // botón "Cerrar sesión del club" en página. Ronda 15, stream B:
-  // antes se usaba `isClubDemoSessionActive()`, que también es true
-  // con la sesión demo de la app (`demo_authenticated`): cualquier
-  // usuaria demo (Sofía) veía "Cerrar sesión" en /clubs/demo y al
-  // pulsarlo `closeClubDemoSession` borraba su sesión entera.
-  const [clubAdminSessionActive, setClubAdminSessionActive] = useState(() =>
-    hasClubDemoAdminSession(),
-  );
-
-  // Entrar al admin por acción explícita: marca la sesión demo del club.
-  const enterAdmin = () => {
-    enterClubDemoAdminSession();
-    setClubAdminSessionActive(true);
-    setShowAdminPanel(true);
-  };
-  // Salir del admin a la vista pública del mismo club: cierra la sesión
-  // de admin (volver a entrar exige pasar otra vez por "Panel Admin").
+  // Salir del admin a la vista pública del mismo club. P-64: volver
+  // a entrar exige otro pase desde la sección de administración; el
+  // `clearClubDemoAdminSession` queda como limpieza defensiva de
+  // marcas heredadas de builds anteriores.
   const exitAdminToPublic = () => {
     clearClubDemoAdminSession();
-    setClubAdminSessionActive(false);
     setShowAdminPanel(false);
   };
-  // Cerrar la sesión demo del club y volver al listado público. Solo
-  // cierra la sesión del club (`demo_club_admin`): la sesión demo de
-  // la app (Sofía) sobrevive — el logout de la app es el "Cerrar
-  // sesión" de la cabecera global (MainLayout, `signOut`).
+  // Salir del panel del club y volver al listado público. Solo cierra
+  // la sesión del club (`demo_club_admin`): la sesión demo de la app
+  // (Sofía) sobrevive — el logout de la app es el "Cerrar sesión"
+  // de la cabecera global (MainLayout, `signOut`).
   const handleClubDemoLogout = () => {
     closeClubDemoSession();
-    setClubAdminSessionActive(false);
     setShowAdminPanel(false);
     navigate("/clubs-public");
   };
@@ -453,18 +452,16 @@ export const ClubsDemo = () => {
                     <CheckCircle className="h-3 w-3 mr-1" />
                     Verificado
                   </Badge>
-                  {clubAdminSessionActive && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleClubDemoLogout}
-                      className="shrink-0 whitespace-nowrap border-red-400/40 text-red-200 hover:bg-red-500/20"
-                      title="Cerrar solo la sesión demo del club y volver al listado público (tu sesión demo sigue abierta)"
-                    >
-                      <LogOut className="h-4 w-4 mr-2 shrink-0" />
-                      Cerrar sesión del club
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleClubDemoLogout}
+                    className="shrink-0 whitespace-nowrap border-red-400/40 text-red-200 hover:bg-red-500/20"
+                    title="Salir del panel del club y volver al listado público (tu sesión demo sigue abierta)"
+                  >
+                    <LogOut className="h-4 w-4 mr-2 shrink-0" />
+                    Salir del panel del club
+                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -528,27 +525,10 @@ export const ClubsDemo = () => {
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Verificado
                 </Badge>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={enterAdmin}
-                  className="shrink-0 whitespace-nowrap border-white/30 text-white hover:bg-white/10"
-                  title="Panel de administración del club"
-                >
-                  Panel Admin
-                </Button>
-                {clubAdminSessionActive && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleClubDemoLogout}
-                    className="shrink-0 whitespace-nowrap border-red-400/40 text-red-200 hover:bg-red-500/20"
-                    title="Cerrar solo la sesión demo del club y volver al listado público (tu sesión demo sigue abierta)"
-                  >
-                    <LogOut className="h-4 w-4 mr-2 shrink-0" />
-                    Cerrar sesión del club
-                  </Button>
-                )}
+                {/* P-64: la cabecera pública ya no ofrece "Panel Admin"
+                    ni botón de cierre del club a visitantes — la
+                    entrada al admin vive en la sección de
+                    administración (/admin/dashboard). */}
                 <Button
                   variant="ghost"
                   size="sm"

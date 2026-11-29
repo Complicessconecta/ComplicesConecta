@@ -35,6 +35,10 @@
  * página ("Cerrar sesión del club") solo se muestra con sesión de
  * admin del club; el botón de la cabecera global solo se muestra si
  * hay sesión que cerrar (ese SÍ es el logout de la app, por diseño).
+ * P-64 (2026-11-29): la marca persistida se retira — el admin es
+ * solo de la visita actual (pase `enterAdmin` desde /admin);
+ * el botón en página se renombra "Salir del panel del club" y la
+ * cabecera pública ya no ofrece "Panel Admin".
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -174,10 +178,12 @@ describe("B1. Vista pública por defecto: sin panel admin ni insignias Admin", (
     // Sin insignia "Admin" en la vista pública: ni la de la cabecera
     // de la página ni la de ClubProfileHeader (club.id === "demo").
     expect(screen.queryByText("Admin")).toBeNull();
-    // La entrada explícita al admin sigue existiendo.
+    // P-64: la cabecera pública ya no ofrece "Panel Admin" a
+    // visitantes; la entrada explícita vive en la sección de
+    // administración (/admin/dashboard).
     expect(
-      screen.getByRole("button", { name: "Panel Admin" }),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: "Panel Admin" }),
+    ).toBeNull();
   });
 
   it("con solo la sesión demo de la app (Sofía), la pública sigue sin panel admin", () => {
@@ -188,32 +194,40 @@ describe("B1. Vista pública por defecto: sin panel admin ni insignias Admin", (
     expect(screen.queryByText("Solo Dueño")).toBeNull();
     expect(screen.queryByText("Admin")).toBeNull();
     // Y sin botón de cierre del club: Sofía no entró al admin del
-    // club, así que no hay sesión del club que cerrar.
+    // club, así que no hay sesión del club que cerrar. P-64: en la
+    // vista pública ya no existe botón de cierre con ninguna etiqueta.
     expect(
       screen.queryByRole("button", { name: "Cerrar sesión del club" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Salir del panel del club" }),
     ).toBeNull();
   });
 });
 
-describe("B2. Admin solo con sesión de club demo o por Panel Admin", () => {
+describe("B2. Admin solo por el pase de una visita (sección de administración)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     authState.user = null;
     authState.profile = null;
   });
 
-  it("con sesión de admin guardada, /clubs/demo abre en admin con el panel", () => {
+  it("P-64: con marca de admin guardada (heredada), /clubs/demo abre en vista pública sin panel", () => {
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
     renderClubsDemo();
-    expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
-    expect(screen.getByText("Panel de Administración")).toBeTruthy();
-    expect(screen.getByText("Solo Dueño")).toBeTruthy();
-    expect(screen.getByText("Guardar Cambios")).toBeTruthy();
+    expect(screen.getByText("Escribe una reseña")).toBeTruthy();
+    expect(
+      screen.queryByText("Vista de creador — Modo Demo"),
+    ).toBeNull();
+    expect(screen.queryByText("Panel de Administración")).toBeNull();
+    expect(screen.queryByText("Solo Dueño")).toBeNull();
+    expect(screen.queryByText("Guardar Cambios")).toBeNull();
   });
 
-  it("entrar por Panel Admin muestra el panel; Volver vuelve a la pública sin panel", () => {
-    renderClubsDemo();
-    fireEvent.click(screen.getByRole("button", { name: "Panel Admin" }));
+  it("entrar por el pase de una visita (sección de administración) muestra el panel; Volver vuelve a la pública sin panel", () => {
+    renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     expect(screen.getByText("Panel de Administración")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Volver" }));
@@ -239,12 +253,16 @@ describe("B3. Cerrar la sesión del club no desloguea a la usuaria demo", () => 
     window.localStorage.setItem("demo_authenticated", "true");
     window.localStorage.setItem("demo_user", "{}");
     window.localStorage.setItem("userType", "single");
+    // Marca heredada (de una build anterior): el cierre la limpia
+    // como limpieza defensiva aunque el admin ya no la use.
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
-    renderClubsDemo();
+    renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Cerrar sesión del club" }),
+      screen.getByRole("button", { name: "Salir del panel del club" }),
     );
 
     expect(
@@ -263,9 +281,11 @@ describe("B3. Cerrar la sesión del club no desloguea a la usuaria demo", () => 
   it("tras cerrar la sesión del club, una visita nueva abre en vista pública", () => {
     window.localStorage.setItem("demo_authenticated", "true");
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
-    const { unmount } = renderClubsDemo();
+    const { unmount } = renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     fireEvent.click(
-      screen.getByRole("button", { name: "Cerrar sesión del club" }),
+      screen.getByRole("button", { name: "Salir del panel del club" }),
     );
     expect(screen.getByText("Lista pública")).toBeTruthy();
     unmount();
@@ -328,17 +348,22 @@ describe("B4. Cabecera global de /clubs/demo: Cerrar sesión solo con sesión", 
     expect(screen.queryByText("Panel de Administración")).toBeNull();
   });
 
-  it("con sesión de admin del club, el encabezado sí ofrece Cerrar sesión (logout global)", () => {
+  it("P-64: con marca de admin heredada, el encabezado global sí ofrece Cerrar sesión pero la página abre en pública sin panel", () => {
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
     renderClubsDemoInLayout();
-    // Cabecera global (logout de la app) y botón en página (solo club)
-    // son dos botones distintos con dos etiquetas distintas.
+    // Cabecera global (logout de la app): MainLayout lee la marca
+    // heredada y ofrece el cierre global — ese camino de limpieza
+    // sigue vivo. La página, en cambio, ya no lee la marca.
     expect(
       screen.getByRole("button", { name: "Cerrar sesión" }),
     ).toBeTruthy();
+    expect(screen.getByText("Escribe una reseña")).toBeTruthy();
+    expect(screen.queryByText("Panel de Administración")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Cerrar sesión del club" }),
-    ).toBeTruthy();
-    expect(screen.getByText("Panel de Administración")).toBeTruthy();
+      screen.queryByRole("button", { name: "Salir del panel del club" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Cerrar sesión del club" }),
+    ).toBeNull();
   });
 });

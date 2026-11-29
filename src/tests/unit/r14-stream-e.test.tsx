@@ -7,6 +7,10 @@
  *     inicial `true`, ClubsDemo.tsx:296 — decisión de la ronda 3 que
  *     Wacko revierte el 2026-11-26): debe abrir en vista PÚBLICA y el
  *     admin solo entra por la acción explícita "Panel Admin".
+ *     P-64 (2026-11-29): la marca persistida `demo_club_admin` se
+ *     retira — el admin es solo de la visita actual (pase
+ *     `enterAdmin` desde la sección de administración) y la
+ *     cabecera pública ya no ofrece "Panel Admin".
  * E2. "Volver" en el flujo de clubs: falta en la vista admin, y el de
  *     la vista pública de /clubs/demo va siempre a /clubs-public aunque
  *     se venga de /clubs (salto a una sección que no es la anterior).
@@ -124,27 +128,34 @@ describe("E1. /clubs/demo abre en vista pública por defecto", () => {
     expect(
       screen.queryByText("Vista de creador — Modo Demo"),
     ).toBeNull();
-    // El admin sigue a un toque, por acción explícita.
+    // P-64: la cabecera pública ya no ofrece "Panel Admin" a
+    // visitantes (la entrada al admin vive en la sección de
+    // administración, /admin/dashboard).
     expect(
-      screen.getByRole("button", { name: "Panel Admin" }),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: "Panel Admin" }),
+    ).toBeNull();
   });
 
-  it("entrar al Panel Admin muestra la vista de creador y marca la sesión", () => {
-    renderClubsDemo();
-    fireEvent.click(screen.getByRole("button", { name: "Panel Admin" }));
+  it("entrar por el pase de una visita (sección de administración) muestra la vista de creador sin escribir marca", () => {
+    renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
     expect(screen.queryByText("Escribe una reseña")).toBeNull();
+    // P-64: el admin es solo de la visita actual; la marca
+    // persistida `demo_club_admin` ya no se escribe aquí.
     expect(
       window.localStorage.getItem(CLUB_DEMO_ADMIN_SESSION_KEY),
-    ).toBe("true");
+    ).toBeNull();
   });
 
-  it("con sesión de admin guardada, /clubs/demo abre en admin", () => {
+  it("P-64: con marca de admin guardada (heredada), /clubs/demo abre en vista pública, no en admin", () => {
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
     renderClubsDemo();
-    expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
-    expect(screen.queryByText("Escribe una reseña")).toBeNull();
+    expect(screen.getByText("Escribe una reseña")).toBeTruthy();
+    expect(
+      screen.queryByText("Vista de creador — Modo Demo"),
+    ).toBeNull();
   });
 });
 
@@ -154,8 +165,9 @@ describe("E2. Volver en cada vista del flujo de clubs", () => {
   });
 
   it("Volver en admin vuelve a la vista pública del mismo club y cierra la sesión de admin", () => {
-    window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
-    renderClubsDemo();
+    renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Volver" }));
@@ -192,12 +204,16 @@ describe("E3. Cerrar sesión en las vistas demo del club", () => {
 
   it("en admin: limpia solo la sesión del club y vuelve al listado público (ronda 15, stream B: la sesión demo de la app sobrevive)", () => {
     window.localStorage.setItem("demo_authenticated", "true");
+    // Marca heredada (de una build anterior): el cierre la limpia
+    // como limpieza defensiva aunque el admin ya no la use.
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
-    renderClubsDemo();
+    renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     expect(screen.getByText("Vista de creador — Modo Demo")).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Cerrar sesión del club" }),
+      screen.getByRole("button", { name: "Salir del panel del club" }),
     );
 
     // Antes (ronda 14) esto borraba también `demo_authenticated` y la
@@ -217,9 +233,13 @@ describe("E3. Cerrar sesión en las vistas demo del club", () => {
 
     // El botón en página cierra solo la sesión del club: sin sesión
     // del club no hay nada que cerrar ahí. El logout de la app vive
-    // en la cabecera global (MainLayout).
+    // en la cabecera global (MainLayout). P-64: en la vista pública
+    // ya no existe botón de cierre del club con ninguna etiqueta.
     expect(
       screen.queryByRole("button", { name: "Cerrar sesión del club" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Salir del panel del club" }),
     ).toBeNull();
     expect(window.localStorage.getItem("demo_authenticated")).toBe(
       "true",
@@ -229,9 +249,11 @@ describe("E3. Cerrar sesión en las vistas demo del club", () => {
   it("tras cerrar sesión, una visita nueva a /clubs/demo muestra la vista pública, no admin", () => {
     window.localStorage.setItem("demo_authenticated", "true");
     window.localStorage.setItem(CLUB_DEMO_ADMIN_SESSION_KEY, "true");
-    const { unmount } = renderClubsDemo();
+    const { unmount } = renderClubsDemo([
+      { pathname: "/clubs/demo", state: { enterAdmin: true } },
+    ]);
     fireEvent.click(
-      screen.getByRole("button", { name: "Cerrar sesión del club" }),
+      screen.getByRole("button", { name: "Salir del panel del club" }),
     );
     expect(screen.getByText("Lista pública")).toBeTruthy();
     // Ronda 15, stream B: la sesión demo de la app sobrevive al

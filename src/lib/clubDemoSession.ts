@@ -18,6 +18,16 @@
  * logout de la app) también la limpia sin tocar MainLayout.
  * `closeClubDemoSession` borra solo la marca de admin: cerrar el club
  * no es cerrar la cuenta demo del usuario (ronda 15, stream B).
+ *
+ * P-64 (2026-11-29): la marca se RETIRA como mecanismo de entrada.
+ * El bug: una vez puesta, TODA visita a /clubs/demo abría directo
+ * en admin sin indicarlo. Ahora el admin es solo de la visita
+ * actual (pase `enterAdmin` desde /admin, consumido al montar) y
+ * ClubsDemo ya no lee ni escribe esta clave. La API se mantiene
+ * intacta — `has`/`enter` siguen para los tests de la lib y
+ * `clear`/`close` quedan como limpieza defensiva de marcas
+ * heredadas de builds anteriores (las leen MainLayout y
+ * ClubsPublic para el cierre global).
  */
 export const CLUB_DEMO_ADMIN_SESSION_KEY = "demo_club_admin";
 

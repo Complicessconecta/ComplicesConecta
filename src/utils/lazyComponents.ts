@@ -89,9 +89,6 @@ export const LazyPages = {
   ChatInfo: lazyWithDefault(
     () => import(/* webpackChunkName: "chat" */ "@/pages/ChatInfo"),
   ),
-  ChatAuthenticated: lazyWithDefault(
-    () => import(/* webpackChunkName: "chat" */ "@/pages/ChatAuthenticated"),
-  ),
 
   // Stories and content - separate chunk
   Stories: lazyWithDefault(

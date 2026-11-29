@@ -79,6 +79,66 @@ const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     maxRequests: 20, // 20 uploads por hora
     skipSuccessfulRequests: false,
   },
+
+  // Operaciones genéricas fusionadas de src/middleware/rateLimiter.ts
+  // (purga gemelos): límites por tipo de operación, no por endpoint.
+  // Claves planas ("chat", "auth"...) para que useRateLimiter las use
+  // como endpoint en checkLimit; la forma es la del vivo (maxRequests).
+  api: {
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    maxRequests: 100, // 100 requests
+  },
+  auth: {
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    maxRequests: 5, // 5 intentos
+  },
+  chat: {
+    windowMs: 60 * 1000, // 1 minuto
+    maxRequests: 30, // 30 mensajes
+  },
+  search: {
+    windowMs: 60 * 1000, // 1 minuto
+    maxRequests: 60, // 60 búsquedas
+  },
+  profile: {
+    windowMs: 5 * 60 * 1000, // 5 minutos
+    maxRequests: 20, // 20 actualizaciones
+  },
+};
+
+/**
+ * Configuración de Rate Limiting por tipo de operación
+ * (fusionada de src/middleware/rateLimiter.ts, purga gemelos).
+ * Forma `max` + `message`; es la fuente de useRateLimiter. Los límites
+ * efectivos viven en RATE_LIMIT_CONFIGS (forma `maxRequests`) para que
+ * el singleton vivo los aplique.
+ */
+export const rateLimiterConfig = {
+  api: {
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    max: 100, // 100 requests
+    message: "Demasiadas solicitudes, intenta más tarde",
+  },
+  auth: {
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    max: 5, // 5 intentos
+    message: "Demasiados intentos de login, intenta más tarde",
+  },
+  chat: {
+    windowMs: 1 * 60 * 1000, // 1 minuto
+    max: 30, // 30 mensajes
+    message: "Estás enviando mensajes muy rápido",
+  },
+  search: {
+    windowMs: 1 * 60 * 1000, // 1 minuto
+    max: 60, // 60 búsquedas
+    message: "Demasiadas búsquedas, intenta más tarde",
+  },
+  profile: {
+    windowMs: 5 * 60 * 1000, // 5 minutos
+    max: 20, // 20 actualizaciones
+    message: "Demasiadas actualizaciones de perfil, intenta más tarde",
+  },
 };
 
 class RateLimiter {
@@ -288,6 +348,37 @@ export const rateLimitMiddleware = (
   }
 
   return result;
+};
+
+/**
+ * Hook para verificar rate limiting por tipo de operación
+ * (fusionado de src/middleware/rateLimiter.ts, purga gemelos).
+ * Uso: const { isLimited, info } = useRateLimiter('chat', userId);
+ * Adaptación: el muerto usaba su propio RateLimiter.isLimited(key,
+ * config); aquí se usa el singleton vivo con las operaciones registradas
+ * en RATE_LIMIT_CONFIGS (misma ventana, mismo max, misma clave
+ * `${type}:${userId}`). `info.count` es max - remaining (el vivo no
+ * expone el contador exacto por clave; con exceso de límite se reporta
+ * max, no el conteo real). `info` nunca es null (checkLimit siempre
+ * crea la entrada; el muerto devolvía null sin registro previo).
+ */
+export const useRateLimiter = (
+  type: keyof typeof rateLimiterConfig,
+  userId: string,
+) => {
+  const config = rateLimiterConfig[type];
+  const result = rateLimiter.checkLimit(type, userId);
+
+  return {
+    isLimited: !result.allowed,
+    info: {
+      count: Math.max(0, config.max - result.remaining),
+      remaining: result.remaining,
+      resetTime: result.resetTime,
+    },
+    message: config.message,
+    resetTime: result.resetTime,
+  };
 };
 
 // Hook para mostrar información de rate limit en UI

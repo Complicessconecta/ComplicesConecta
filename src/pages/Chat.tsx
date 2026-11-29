@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/buttons/Button";
 import { Input } from "@/components/ui/forms/Input";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useFeatures } from "@/hooks/useFeatures";
+import { useGeolocation } from "@/hooks/useGeolocation";
 import { toast } from "@/hooks/useToast";
 import { DecorativeHearts } from "@/components/DecorativeHearts";
 import {
@@ -643,6 +644,13 @@ const Chat = ({ embedded = false }: { embedded?: boolean } = {}) => {
       },
     });
 
+  // Purga gemelos (ChatRoom → Chat): geolocalización del remitente para
+  // adjuntarla al enviar (ChatRoom.tsx:73,338-341). Alias geoLocation:
+  // `location` ya es el useLocation de react-router. Solo lat/lon: el
+  // hook no expone dirección (location_address solo vivía en la interfaz
+  // del muerto, nunca se poblaba).
+  const { location: geoLocation } = useGeolocation();
+
   // Mantener espejo de mensajes en estado legacy (compatibilidad)
   useEffect(() => {
     if (!isProduction) return;
@@ -779,7 +787,19 @@ const Chat = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const sendRealMessage = async (_content: string) => {
     try {
       if (!selectedChat || !_content.trim()) return;
-      await sendRealtimeMessage(_content.trim(), "text");
+      // Purga gemelos (ChatRoom → Chat): adjuntar geolocalización si está
+      // disponible (ChatRoom.tsx:338-341). Viaja en metadata del mensaje en
+      // vivo; la persistencia en la tabla `messages` (que SÍ tiene las
+      // columnas location_latitude/longitude) exige que el insert de
+      // useRealtimeChat reenvíe estos campos — fuera de este stream.
+      const locationMetadata =
+        geoLocation?.latitude && geoLocation?.longitude
+          ? {
+              location_latitude: geoLocation.latitude,
+              location_longitude: geoLocation.longitude,
+            }
+          : undefined;
+      await sendRealtimeMessage(_content.trim(), "text", locationMetadata);
       setNewMessage("");
     } catch (_error) {
       logger.error("Error enviando mensaje:", { error: String(_error) });

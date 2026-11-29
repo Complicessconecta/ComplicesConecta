@@ -28,6 +28,33 @@ vi.mock("../../lib/logger", () => ({
   },
 }));
 
+// Purga gemelos (SecurityService.test → tests/unit): el caso de timing
+// usa rateLimiter; se mockea como en el test colocado para no depender
+// del estado en memoria del limitador real. Solo lo usa
+// validatePasswordResetToken (SecurityService.ts:555).
+vi.mock("@/lib/security/rateLimiter", () => ({
+  rateLimiter: {
+    checkLimit: vi.fn(() => ({
+      allowed: true,
+      remaining: 3,
+      resetTime: Date.now() + 60_000,
+    })),
+  },
+}));
+
+const toHex = (bytes: Uint8Array): string => {
+  return Array.from(bytes)
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+const digestToken = async (token: string): Promise<string> => {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(token);
+  const hash = await globalThis.crypto.subtle.digest("SHA-256", data);
+  return toHex(new Uint8Array(hash));
+};
+
 describe("SecurityService", () => {
   let securityService: SecurityService;
 
@@ -232,6 +259,41 @@ describe("SecurityService", () => {
       // This is hard to mock perfectly without refactoring or deep mocking.
       // Let's assume the previous tests covered the DB logic logic enough.
       // We will test the public API behavior.
+    });
+  });
+
+  // Purga gemelos (SecurityService.test colocado → este archivo): el vivo
+  // NO tenía cobertura de timing/rate-limit. Caso traído del test en
+  // src/services/auth/auth/__tests__/SecurityService.test.ts (nunca corría:
+  // los globs de vitest son solo src/tests/** y src/components/**).
+  describe("SecurityService reset token timing", () => {
+    it("mantiene un tiempo de respuesta consistente para token inválido", async () => {
+      const storedTokenHash = await digestToken("correct-token");
+      const tokenExpiry = new Date(Date.now() + 60_000).toISOString();
+
+      const startA = Date.now();
+      const resultA = await securityService.validatePasswordResetToken({
+        identifier: "user@example.com",
+        token: "bad-token",
+        storedTokenHash,
+        tokenExpiry,
+        minDurationMs: 200,
+      });
+      const durationA = Date.now() - startA;
+
+      const startB = Date.now();
+      const resultB = await securityService.validatePasswordResetToken({
+        identifier: "user@example.com",
+        token: "bad-token",
+        storedTokenHash,
+        tokenExpiry,
+        minDurationMs: 200,
+      });
+      const durationB = Date.now() - startB;
+
+      expect(resultA.isValid).toBe(false);
+      expect(resultB.isValid).toBe(false);
+      expect(Math.abs(durationA - durationB)).toBeLessThan(60);
     });
   });
 });

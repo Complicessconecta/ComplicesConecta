@@ -186,8 +186,6 @@ const EditProfileCouple = lazy(
 );
 const Feed = lazyWithDefault(() => import("@/pages/Feed"));
 const VideoChat = lazyWithDefault(() => import("@/pages/VideoChat"));
-const VIPEvents = lazyWithDefault(() => import("@/pages/VIPEvents"));
-const VirtualGifts = lazyWithDefault(() => import("@/pages/VirtualGifts"));
 const Marketplace = lazyWithDefault(() => import("@/pages/Marketplace"));
 const Info = lazyWithDefault(() => import("@/pages/Info"));
 const About = lazyWithDefault(() => import("@/pages/About"));
@@ -206,9 +204,6 @@ const ModeratorRequest = lazyWithDefault(
 );
 const Moderators = lazyWithDefault(() => import("@/pages/Moderators"));
 const Blog = lazyWithDefault(() => import("@/pages/Blog"));
-const ChatAuthenticated = lazyWithDefault(
-  () => import("@/pages/ChatAuthenticated"),
-);
 const Donations = lazyWithDefault(() => import("@/pages/Donations"));
 const Invest = lazyWithDefault(() => import("@/pages/Invest"));
 const TemplateDemo = lazyWithDefault(() => import("@/pages/TemplateDemo"));
@@ -540,14 +535,6 @@ const App = () => {
                                 element={<VideoChat />}
                               />
                               <Route
-                                path="/vip-events"
-                                element={<VIPEvents />}
-                              />
-                              <Route
-                                path="/virtual-gifts"
-                                element={<VirtualGifts />}
-                              />
-                              <Route
                                 path="/marketplace"
                                 element={<Marketplace />}
                               />
@@ -642,10 +629,6 @@ const App = () => {
                                 element={<ModeratorRequest />}
                               />
                               <Route path="/blog" element={<Blog />} />
-                              <Route
-                                path="/chat-authenticated"
-                                element={<ChatAuthenticated />}
-                              />
                               <Route
                                 path="/donations"
                                 element={<Donations />}

@@ -124,7 +124,9 @@ const PHASE_FEATURES: Record<AppPhase, FeatureFlags> = {
  */
 export function getCurrentPhase(): AppPhase {
   const phase = import.meta.env.VITE_APP_PHASE as AppPhase;
-  return phase || "beta";
+  return phase === "beta" || phase === "premium" || phase === "vip"
+    ? phase
+    : "beta";
 }
 
 /**
@@ -132,7 +134,7 @@ export function getCurrentPhase(): AppPhase {
  */
 export function getFeatureFlags(): FeatureFlags {
   const currentPhase = getCurrentPhase();
-  return PHASE_FEATURES[currentPhase];
+  return PHASE_FEATURES[currentPhase] ?? PHASE_FEATURES.beta;
 }
 
 /**

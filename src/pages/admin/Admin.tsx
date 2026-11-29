@@ -625,6 +625,33 @@ export const Admin = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* P-64: la entrada al admin del club demo vive en la
+                sección de administración, no en la cabecera pública
+                del club (ClubsDemo ya no muestra "Panel Admin" a
+                visitantes). El botón navega con el pase de una visita
+                (`{ enterAdmin: true }`); la tarjeta NO lleva
+                `p.text-2xl` (r23-admin-demo-stats lee todos los del
+                Resumen). */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Clubs</CardTitle>
+                <Shield className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Vista previa del panel de administración del club demo (Aura
+                  Club Privado).
+                </p>
+                <Button
+                  onClick={() =>
+                    navigate("/clubs/demo", { state: { enterAdmin: true } })
+                  }
+                >
+                  Vista previa del panel del club demo
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="users">

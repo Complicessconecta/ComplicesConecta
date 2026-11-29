@@ -448,7 +448,8 @@ export const Clubs = () => {
     if (slug === "demo") {
       // La vista pública del demo es /clubs-public/demo; /clubs/demo
       // abre en vista pública por defecto (ronda 14, stream E) y el
-      // admin solo entra por "Panel Admin" con sesión demo del club.
+      // admin solo entra por el pase de una visita desde la sección
+      // de administración (P-64).
       navigate("/clubs/demo", { replace: true });
       return;
     }
@@ -932,7 +933,10 @@ export const Clubs = () => {
                 }}
               />
             )}
-            {selectedClub.id === "demo" && (
+            {/* P-64: la rama demo exige la misma guarda que la gemela
+                de abajo (`isAdminUser`): sin sesión ni rol de admin,
+                el detalle del club demo NO renderiza el panel. */}
+            {selectedClub.id === "demo" && isAdminUser && (
               <ClubProfileAdmin
                 analytics={DEMO_ANALYTICS}
                 clubId={selectedClub.id}

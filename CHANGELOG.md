@@ -17,6 +17,7 @@ Se oculta la sección de inversión completa con un solo flag (`investmentSectio
 | **(3) Enlaces quitados** | `src/components/HeaderNav.tsx`, `src/components/Footer.tsx`, `src/components/home/HomeBenefitsSection.tsx`, `src/components/AppSidebar.tsx` | La navegación, el pie, la portada y el sidebar enlazaban a rutas que ya no existen | **Quitado.** `HeaderNav` filtra `/invest` y `/donations` de la navegación secundaria; `Footer` envuelve el ítem Donaciones en el flag; `HomeBenefitsSection` envuelve la tarjeta "Apoya el Proyecto" → `/donations`; `AppSidebar` filtra `/investors` de los ítems premium. |
 | **(4) Test tripwire** | `src/tests/features.test.ts` (nuevo) | Nada impedía que alguien volviera a encender la sección sin darse cuenta | **Creado.** 2 pruebas que afirman que `investmentSection` está apagado; fallan a propósito si alguien lo enciende. El archivo NO existe en master: el hotfix original lo CREÓ (no lo modificó) y la purga no lo borró (no está en su lista de 39) — se crea tal cual, sin resucitar nada. |
 | **(5) E2E** | `src/tests/e2e/navigation-complete.spec.ts` | El spec e2e listaba `/investors` como ruta navegable | **Actualizado.** `/investors` fuera de la lista de rutas, con comentario. |
+| **(6) P-65** | `src/lib/features.ts` | Con VITE_APP_PHASE=development (valor real en Vercel) la app reventaba al importar y el preview quedaba en blanco | **Corregido.** P-65: getCurrentPhase() cae a beta con VITE_APP_PHASE desconocido (development en Vercel); sin esto el preview quedaba en blanco. |
 
 ## Nota
 

@@ -41,6 +41,7 @@ import {
   isDeletedDemoAccountId,
 } from "@/lib/demo-registration";
 import { resolveDemoOwnerIdentity } from "@/lib/visibility";
+import { NotificationService, addDemoNotification } from "@/lib/notifications";
 
 export type FriendRequestKind = "friendship" | "photo_access";
 export type FriendRequestStatus = "pending" | "accepted" | "declined";
@@ -1269,6 +1270,7 @@ export async function sendPhotoAccessRequest(
   ownerId: string,
   message?: string,
   isDemo = false,
+  opts?: { viewerName?: string },
 ): Promise<{ ok: boolean; error?: string }> {
   if (!viewerId || !ownerId || viewerId === ownerId) {
     return { ok: false, error: "No puedes pedirte acceso a ti mismo" };
@@ -1314,6 +1316,24 @@ export async function sendPhotoAccessRequest(
       createdAt: new Date().toISOString(),
     });
     writeLocalRequests(requests);
+    // Ronda 38 (stream A, P-44) — CAUSA RAÍZ (campana): el envío
+    // guardaba la solicitud pero NUNCA creaba una notificación, en
+    // ningún camino (demo ni real), y en demo ni siquiera existía
+    // una vía para crearla (`getDemoNotifications()` solo devolvía
+    // las 2 semillas): la campana no podía incrementar — el
+    // dirigido r37 vio base 2 y 2 tras 6 solicitudes. Al crear la
+    // solicitud, la campana suma 1 y el panel lista el envío (la
+    // notificación es la confirmación duradera del envío, no solo
+    // el toast de 6 s). En demo el almacén es compartido por
+    // navegador (como el de solicitudes), así que la ve la sesión
+    // que envía; el nombre del dueño se resuelve sin inventarlo
+    // (`resolveDemoProfileName` devuelve el id si no hay nombre).
+    addDemoNotification({
+      type: "request",
+      title: "Solicitud de fotos enviada",
+      message: `Tu solicitud para ver las fotos de ${resolveDemoProfileName(toId)} quedó registrada como pendiente.`,
+      sender_name: resolveDemoProfileName(toId),
+    });
     return { ok: true };
   }
   try {
@@ -1326,6 +1346,24 @@ export async function sendPhotoAccessRequest(
       message: message ?? null,
     });
     if (error) return { ok: false, error: error.message };
+    // Ronda 38 (stream A, P-44): mismo hueco en real — el envío no
+    // avisaba al dueño. La notificación va al DESTINATARIO (es él
+    // quien debe enterarse y responder); si falla, el envío ya quedó
+    // guardado y no se revierte (best-effort: `createNotification`
+    // ya traga sus errores y devuelve null). El nombre del remitente
+    // es el que pasa quien llama; sin él, "Alguien" (no se inventa
+    // un nombre).
+    void NotificationService.createNotification({
+      userId: ownerId,
+      type: "request",
+      title: "Nueva solicitud de fotos",
+      message: `${opts?.viewerName ?? "Alguien"} quiere ver tus fotos privadas.`,
+      actionUrl: "/requests",
+      senderId: viewerProfileId,
+      // Sin nombre no se escribe la llave (exactOptionalPropertyTypes:
+      // `senderName: undefined` explícito no compila).
+      ...(opts?.viewerName ? { senderName: opts.viewerName } : {}),
+    });
     return { ok: true };
   } catch (err) {
     return {

@@ -1217,6 +1217,18 @@ const DEMO_NOTIFICATIONS_STATE_KEY = "cc_demo_notifications_state";
 interface DemoNotificationState {
   readIds: string[];
   deletedIds: string[];
+  /**
+   * Ronda 38 (stream A, P-44) — notificaciones demo CREADAS por la
+   * app, no semillas: hasta esta ronda la lista demo era SOLO las 2
+   * semillas estáticas y NO existía ninguna función para crear una,
+   * así que ninguna acción demo (tampoco `sendPhotoAccessRequest`)
+   * podía hacer incrementar la campana: el dirigido r37 vio base 2
+   * y 2 tras 6 solicitudes. Las creadas se persisten en el mismo
+   * estado (`cc_demo_notifications_state`) y se listan junto a las
+   * semillas; `readIds`/`deletedIds` ya trabajan por id, así que
+   * marcar/borrar una creada funciona sin más cambios.
+   */
+  created: DemoNotification[];
 }
 
 const DEMO_NOTIFICATION_SEEDS: Array<{
@@ -1247,20 +1259,34 @@ const DEMO_NOTIFICATION_SEEDS: Array<{
 ];
 
 function readDemoNotificationState(): DemoNotificationState {
-  const empty: DemoNotificationState = { readIds: [], deletedIds: [] };
+  const empty: DemoNotificationState = {
+    readIds: [],
+    deletedIds: [],
+    created: [],
+  };
   try {
     if (typeof window === "undefined") return empty;
     const raw = window.localStorage.getItem(DEMO_NOTIFICATIONS_STATE_KEY);
     if (!raw) return empty;
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return empty;
-    const { readIds, deletedIds } = parsed as Partial<DemoNotificationState>;
+    const { readIds, deletedIds, created } =
+      parsed as Partial<DemoNotificationState>;
     return {
       readIds: Array.isArray(readIds)
         ? readIds.filter((v): v is string => typeof v === "string")
         : [],
       deletedIds: Array.isArray(deletedIds)
         ? deletedIds.filter((v): v is string => typeof v === "string")
+        : [],
+      // Estado viejo (sin `created`, anterior a r38): lista vacía.
+      created: Array.isArray(created)
+        ? created.filter(
+            (n): n is DemoNotification =>
+              !!n &&
+              typeof n === "object" &&
+              typeof (n as DemoNotification).id === "string",
+          )
         : [],
     };
   } catch {
@@ -1283,7 +1309,7 @@ function writeDemoNotificationState(state: DemoNotificationState): void {
 
 export function getDemoNotifications(): DemoNotification[] {
   const state = readDemoNotificationState();
-  return DEMO_NOTIFICATION_SEEDS.filter(
+  const seeds = DEMO_NOTIFICATION_SEEDS.filter(
     (seed) => !state.deletedIds.includes(seed.id),
   ).map((seed) => ({
     id: seed.id,
@@ -1294,6 +1320,52 @@ export function getDemoNotifications(): DemoNotification[] {
     created_at: new Date(Date.now() - seed.ageMs).toISOString(),
     sender_name: seed.sender_name,
   }));
+  // Ronda 38 (stream A, P-44): las creadas, las más recientes
+  // primero, sin las borradas; su `read` vive en `readIds` como el
+  // de las semillas.
+  const created = state.created
+    .filter((n) => !state.deletedIds.includes(n.id))
+    .map((n) => ({ ...n, read: state.readIds.includes(n.id) }));
+  return [...created, ...seeds];
+}
+
+/**
+ * Ronda 38 (stream A, P-44) — crear una notificación demo.
+ *
+ * Primera vía de creación demo que existe en la app: hasta esta
+ * ronda `getDemoNotifications()` solo devolvía las 2 semillas y
+ * ninguna acción podía incrementar la campana. La crea `sendPhotoAccessRequest`
+ * (camino demo) al guardar la solicitud, así que la campana
+ * incrementa y el panel lista el envío. El `id` lleva sufijo
+ * aleatorio: dos envíos en el mismo milisegundo no deben colisionar.
+ * Devuelve la notificación creada. No lanza: sin almacenamiento la
+ * notificación solo vive en memoria y la solicitud ya quedó guardada.
+ */
+export function addDemoNotification(input: {
+  type: string;
+  title: string;
+  message: string;
+  sender_name?: string;
+}): DemoNotification {
+  const created: DemoNotification = {
+    id: `demo-created-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`,
+    type: input.type,
+    title: input.title,
+    message: input.message,
+    read: false,
+    created_at: new Date().toISOString(),
+    // Sin remitente no se escribe la llave (exactOptionalPropertyTypes:
+    // `sender_name: undefined` explícito no compila).
+    ...(input.sender_name ? { sender_name: input.sender_name } : {}),
+  };
+  try {
+    const state = readDemoNotificationState();
+    state.created = [created, ...state.created];
+    writeDemoNotificationState(state);
+  } catch {
+    // Sin almacenamiento: la lista sigue sirviendo en memoria.
+  }
+  return created;
 }
 
 export function getDemoUnreadCount(): number {
@@ -1310,7 +1382,12 @@ export function markDemoNotificationAsRead(id: string): void {
 
 export function markAllDemoNotificationsAsRead(): void {
   const state = readDemoNotificationState();
-  state.readIds = DEMO_NOTIFICATION_SEEDS.map((seed) => seed.id);
+  // Ronda 38 (stream A, P-44): también las creadas, no solo las
+  // semillas (antes de las creadas, solo había semillas que marcar).
+  state.readIds = [
+    ...DEMO_NOTIFICATION_SEEDS.map((seed) => seed.id),
+    ...state.created.map((n) => n.id),
+  ];
   writeDemoNotificationState(state);
 }
 

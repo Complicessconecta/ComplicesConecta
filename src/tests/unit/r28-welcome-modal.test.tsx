@@ -39,7 +39,7 @@ describe("R28-D: el contenido del slide se remonta al avanzar", () => {
 
     // Slide 1: título y subtítulo iniciales.
     const titleStep0 = screen.getByRole("heading", {
-      name: "👋 ¡Bienvenido",
+      name: "¡Bienvenido",
     });
     const subtitleStep0 = screen.getByText("Tu nueva aventura comienza aquí");
 
@@ -48,7 +48,7 @@ describe("R28-D: el contenido del slide se remonta al avanzar", () => {
     // `animate-slide-up` / `animate-fade-in` se repitieran).
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
     const titleStep1 = screen.getByRole("heading", {
-      name: "🪙 Sistema de Tokens CMPX",
+      name: "Sistema de Tokens CMPX",
     });
     const subtitleStep1 = screen.getByText(
       "Gana recompensas por invitar amigos",
@@ -67,7 +67,7 @@ describe("R28-D: el contenido del slide se remonta al avanzar", () => {
     // Avanzar hasta el slide 8 (Interactivo): mismo remonte.
     goToStep(5);
     const titleStep7 = screen.getByRole("heading", {
-      name: "🎯 ¡Todo es Interactivo!",
+      name: "¡Todo es Interactivo!",
     });
     expect(titleStep7).not.toBe(titleStep2);
     expect(screen.getByText("🎯 EXPLORA TODO")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("R28-E: slide de moderación en futuro (aún no hay moderadores)", () =
 
     goToStep(6);
 
-    expect(screen.getByText("🛡️ Sistema de Moderación")).toBeInTheDocument();
+    expect(screen.getByText("Sistema de Moderación")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Próximamente contaremos con un equipo de moderadores dedicados que mantendrán la comunidad segura. ¿Interesado en ayudar? Podrás aplicar para ser moderador y contribuir a crear un ambiente positivo para todos.",

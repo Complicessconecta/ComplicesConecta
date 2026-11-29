@@ -858,6 +858,7 @@ const ProfileDetail = () => {
                       profileId={String(profile.id)}
                       profileName={profile.name}
                       viewerId={viewerId}
+                      viewerName={viewerName}
                       isOwnProfile={isOwnProfile}
                       isDemo={isDemo}
                       className="w-full justify-center"

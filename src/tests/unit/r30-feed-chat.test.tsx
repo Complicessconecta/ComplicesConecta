@@ -270,9 +270,13 @@ describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fi
     // La píldora "Abrir Chat" abre el dock de MainLayout.
     expect(mainLayout).toContain("ChatFab onOpen={() => setIsChatOpen(true)}");
     expect(mainLayout).toContain("<ChatDock isOpen={isChatOpen}");
-    // El dock carga el chat con la carrera de 6 s (no es un lazy
-    // pelado) y tiene vigilante propio a 8 s.
-    expect(mainLayout).toContain("lazy(loadChatModule)");
+    // RONDA 36: el dock ya NO es un lazy — carga de forma imperativa
+    // (import en efecto + estado, mismo patrón que
+    // ImperativeLazyRoute) y la segunda red vive en el mismo efecto
+    // (tope + 2 s, con ms de pared medidos). Ver
+    // r36-a-l36-dock-imperative.test.tsx.
+    expect(mainLayout).toContain("void loadChatModule().then(");
+    expect(mainLayout).not.toContain("lazy(loadChatModule)");
     expect(mainLayout).toContain("CHAT_LOAD_TIMEOUT_MS + 2000");
     // La precarga del chunk corre al montar el layout.
     expect(mainLayout).toContain("void loadChatModule().catch");

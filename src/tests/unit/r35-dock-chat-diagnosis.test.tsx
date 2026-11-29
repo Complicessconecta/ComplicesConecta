@@ -306,7 +306,7 @@ describe("R35-A: el panel de error del dock muestra el diagnóstico visible", ()
     }
   }, 30000);
 
-  it("cableado: el boundary avisa a ChatDock, el vigilante sigue en tope + 2 s y la precarga acota a 10 s", async () => {
+  it("cableado: carga imperativa en efecto, segunda red en tope + 2 s con ms medidos y precarga a 10 s (RONDA 36: sin lazy ni onCatch)", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const path = await import("node:path");
@@ -323,11 +323,17 @@ describe("R35-A: el panel de error del dock muestra el diagnóstico visible", ()
     expect(mainLayout).toContain("Motivo: {diagnosis.kind}");
     expect(mainLayout).toContain("describeChatLoadError(");
     expect(mainLayout).toContain("describeChatWatchdogTimeout(");
-    // El boundary avisa y el vigilante lo respeta.
-    expect(mainLayout).toContain("boundaryErrorRef");
-    expect(mainLayout).toContain("onCatch={handleBoundaryCatch}");
-    expect(mainLayout).toContain("attemptStartedAt={attemptStartedAt}");
-    // El vigilante sigue siendo tope + 2 s (ahora 10 s + 2 s = 12 s).
+    // RONDA 36: el dock ya no usa lazy + Suspense + vigilante — la
+    // carga es imperativa (import en efecto + estado) y la segunda
+    // red vive en el mismo efecto con ms REALES de pared. El boundary
+    // ya no avisa a ChatDock (no hay vigilante del Suspense que
+    // respetar) y el intento se mide desde el estado de carga.
+    expect(mainLayout).toContain("void loadChatModule().then(");
+    expect(mainLayout).toContain("describeChatWatchdogTimeout(wallMs)");
+    expect(mainLayout).not.toContain("boundaryErrorRef");
+    expect(mainLayout).not.toContain("onCatch");
+    expect(mainLayout).toContain("attemptStartedAt={loadState.startedAt}");
+    // La segunda red sigue siendo tope + 2 s (10 s + 2 s = 12 s).
     expect(mainLayout).toContain("CHAT_LOAD_TIMEOUT_MS + 2000");
     // La precarga acota a 10 s (era 15 s).
     expect(mainLayout).toContain("espera a 10 s");

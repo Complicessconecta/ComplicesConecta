@@ -2,10 +2,9 @@ import React, {
   Suspense,
   useState,
   useEffect,
-  useRef,
-  useCallback,
-  lazy,
+  type ComponentType,
 } from "react";
+import { createPortal } from "react-dom";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/features/auth/useAuth";
@@ -24,9 +23,11 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { Navigation } from "@/components/Navigation";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Toaster } from "@/components/ui/toaster";
-// El lazy del Chat NO vive a nivel de módulo (ver ChatDock abajo):
-// React.lazy cachea el rechazo del `import()` y remontar el boundary
-// no reintenta el chunk; el reintento recrea el lazy desde el estado.
+// RONDA 36 (stream A, L36): el dock ya NO usa React.lazy — el chat
+// se carga de forma imperativa en un `useEffect` de ChatDock (abajo),
+// mismo patrón que ImperativeLazyRoute. El lazy + Suspense perdía el
+// retry (o lo retrasaba) y el vigilante ganaba la carrera: ver el
+// comentario de ChatDock y ~/workspace/r36-patches/stream-a-l36.md.
 import { NotificationContainer } from "@/components/animations/NotificationSystem";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -500,7 +501,23 @@ export const MainLayout = () => {
               ocupan nada cuando están vacíos (viewport/contenedor con
               `empty:hidden`). Fondo sólido según tema (ver ui/toast.tsx
               y NotificationSystem). */}
-          <Toaster />
+          {/* RONDA 36 (stream B, P-44): el <Toaster /> se renderiza
+              con portal a document.body: el viewport es `fixed`
+              (ronda 32), pero dentro de <main> vive bajo ancestros
+              `overflow-x-hidden` / `relative` (esta raíz, el div
+              `relative` de abajo) y en el móvil el toast se perdía
+              en el perfil con la página desplazada (dirigido r35: el
+              botón cambiaba a su píldora sin toast visible en 4
+              perfiles, mientras en el chat —con el botón arriba— sí
+              se veía; mismo componente, mismo Toaster, mismo
+              dispatch: la sonda r36 con la página real montada prueba
+              que el toast llega al DOM). En body no hay ningún
+              ancestro de layout que pueda derrotar el `fixed`: el
+              toast queda anclado al viewport visible esté donde esté
+              el scroll, como hacen todas las librerías de toasts.
+              Sigue habiendo UN solo Toaster y UN solo dispatch por
+              toast. */}
+          {createPortal(<Toaster />, document.body)}
           <NotificationContainer />
           {/* RONDA 5 — Fila superior EN FLUJO (nunca `fixed`): solo
               Volver. (RONDA 7, punto 2: el engranaje y el botón de tema
@@ -663,10 +680,6 @@ const ChatDockLoader = () => (
 interface ChatDockErrorBoundaryProps {
   onRetry: () => void;
   onOpenFullPage: () => void;
-  /** RONDA 35: el boundary avisa a ChatDock de que ya capturó el
-      error, para que el vigilante no pise su diagnóstico con el suyo
-      (residual r34: segunda línea `[ChatDock]` + panel sin motivo). */
-  onCatch?: (error: Error) => void;
   /** RONDA 35: instante en que empezó el intento (para medir los ms
       de un error de render, que no lleva tiempo en su mensaje). */
   attemptStartedAt?: number;
@@ -678,9 +691,9 @@ interface ChatDockErrorBoundaryState {
   error: Error | null;
 }
 
-// Panel de error de carga del dock: lo usan el boundary (rechazo del
-// lazy) y el vigilante de carga de ChatDock (el lazy nunca se resuelve
-// ni rechaza). Mismo texto y mismos botones en ambos caminos.
+// Panel de error de carga del dock: lo usan el efecto de carga
+// (rechazo del loader o segunda red) y el boundary (error de render
+// del chat ya cargado). Mismo texto y mismos botones en ambos caminos.
 //
 // RONDA 35 (stream A, L35) — diagnóstico VISIBLE: el navegador del
 // dispositivo no tiene consola, así que la línea `[ChatDock]` (motivo
@@ -699,6 +712,14 @@ interface ChatDockErrorBoundaryState {
 // 10000 ms` seguido de un Reintentar instantáneo significa que la
 // descarga necesitó poco más de 10 s (evidencia para volver el tope
 // a 15 s).
+//
+// RONDA 36 (stream A, L36): el `vigilante` ya no es el temporizador
+// del Suspense — el dock carga de forma imperativa (ver ChatDock) y
+// la segunda red vive en el mismo efecto, como estado ordinario: si
+// el loader no se asienta en tope + 2 s de pared, el panel muestra
+// `vigilante` con los ms REALES medidos desde la apertura (antes era
+// la constante 12000). El resto del panel no cambia: mismo texto,
+// mismos botones, mismo diagnóstico visible.
 const ChatDockLoadError: React.FC<{
   onRetry: () => void;
   onOpenFullPage: () => void;
@@ -765,8 +786,11 @@ class ChatDockErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error) {
     // Sin logger aquí: MainLayout no lo importa y el error queda en consola.
+    // RONDA 36: el boundary ya no avisa a ChatDock — solo cubre errores
+    // de RENDER del chat ya cargado; la carga imperativa no suspende y
+    // su error lo atiende el efecto de ChatDock (que registra su propia
+    // línea `[ChatDock]`), así que nada puede pisar este diagnóstico.
     console.error("[ChatDock] no se pudo cargar el chat:", error);
-    this.props.onCatch?.(error);
   }
 
   render() {
@@ -790,113 +814,123 @@ class ChatDockErrorBoundary extends React.Component<
   }
 }
 
-// El notificador solo se monta cuando el lazy resolvió (Suspense
-// retiene todo el subárbol mientras el chunk está pendiente): su
-// efecto de montaje es la señal "el chat cargó" que el vigilante de
-// ChatDock usa para no mostrar el error cuando el chat ya está en
-// pantalla. Sin tocar Chat.tsx.
-const ChatReadyNotifier: React.FC<{
-  onReady: () => void;
-  children: React.ReactNode;
-}> = ({ onReady, children }) => {
-  useEffect(() => {
-    onReady();
-  }, [onReady]);
-  return <>{children}</>;
-};
-
 interface ChatDockProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/**
+ * RONDA 36 (stream A, L36) — carga IMPERATIVA del chat del dock.
+ *
+ * CAUSA RAÍZ (ver ~/workspace/r36-patches/stream-a-l36.md): el
+ * dirigido r35 mostró 4/4 "Motivo: vigilante · 12000 ms" — el import
+ * ni resolvió ni rechazó en 12 s — mientras /chat-intimo cargaba al
+ * instante, incluso con el módulo ya en el mapa (variante b). La
+ * carrera de `loadChatModule` se resuelve o rechaza SIEMPRE a los
+ * 10 s por su propio temporizador, y el fallback "Cargando chat…"
+ * prueba que el lazy llegó a renderizar (su factoría corrió y el
+ * temporizador existe): que el vigilante dispare a los 12 s solo
+ * puede significar que React no entregó el asentamiento del lazy al
+ * árbol commiteado — el retry del Suspense se perdió o llegó tarde.
+ * REPRODUCIDO en test: con el hilo principal bloqueado en la ventana
+ * 10 s → 12 s, el temporizador del vigilante dispara ANTES de que
+ * React commitee la captura del boundary, su `setLoadTimedOut(true)`
+ * desmonta el subárbol suspendido y el retry se descarta — el panel
+ * dice "vigilante" aunque el loader ya había agotado su tope a los
+ * 10 s. La ventana es de solo 2 s, así que en el teléfono (hilo
+ * ocupado: countdowns, animaciones, realtime) el vigilante gana la
+ * carrera de forma sistemática (9/9 entre r34 y r35). Es la misma
+ * exposición al retry perdido que las rondas 19–34 ya eliminaron de
+ * TODAS las rutas con ImperativeLazyRoute; el dock era el último
+ * loader lazy + Suspense de la app.
+ *
+ * Por eso el dock ya no suspende: el `import()` corre en este
+ * `useEffect` y su asentamiento (resuelto o rechazado) se observa
+ * DIRECTO con `.then` y se commitea con un setState ordinario — no
+ * hay ping de Suspense que perder ni retry que retrasar. La segunda
+ * red (temporizador a tope + 2 s) se conserva como estado ordinario
+ * en el mismo efecto: si el loader no se asienta en 12 s de pared,
+ * el panel muestra el error con los ms REALES medidos desde la
+ * apertura (antes era la constante 12000). Un diagnóstico por
+ * intento (`settled`): el primer asentamiento — carga, error del
+ * loader o segunda red — gana y los tardíos se ignoran, así que
+ * ningún temporizador puede pisar el diagnóstico del intento (r35).
+ * El tope del dock sigue en 10 s (decisión de Wacko) y el panel, los
+ * botones y el diagnóstico visible no cambian.
+ */
+type ChatDockLoadState =
+  | { status: "loading"; startedAt: number }
+  | {
+      status: "loaded";
+      Component: ComponentType<{ embedded?: boolean }>;
+      startedAt: number;
+    }
+  | { status: "error"; diagnosis: ChatLoadDiagnosis; startedAt: number };
+
 const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   // `key` del boundary: al reintentar se remonta y limpia `hasError`.
   const [errorKey, setErrorKey] = useState(0);
-  // El lazy vive en ESTADO: React.lazy guarda el rechazo del `import()`
-  // en el payload del componente y remontar el boundary con otra `key`
-  // NO reintenta el chunk (vuelve a lanzar el mismo error y
-  // "Reintentar" era un botón muerto). Recrearlo sí vuelve a descargar.
-  const [ChatLazy, setChatLazy] = useState(() => lazy(loadChatModule));
-  // RONDA 34 (L33, stream A) — cada APERTURA crea un lazy nuevo.
-  //
-  // `handleRetry` (abajo) ya recreaba el lazy, pero SOLO en el camino
-  // "Reintentar". ChatDock se mantiene montado entre aperturas
-  // (MainLayout no se desmonta entre navegaciones SPA y el dock solo
-  // devuelve `null` al cerrarse): un simple cerrar/reabrir
-  // reutilizaba el lazy envenenado — el boundary se remontaba limpio
-  // pero renderizaba EL MISMO lazy, que volvía a lanzar el rechazo
-  // cacheado al instante, SIN tocar la red. Por eso cada apertura
-  // (transición cerrado → abierto) recrea el lazy y remonta el
-  // boundary: la apertura empieza siempre un import genuinamente
-  // fresco (del módulo ya en caché resuelve al instante; si no lo
-  // está, es una descarga fresca). Ajuste de estado durante el render
-  // (patrón React para "al cambiar la prop"): React re-renderiza
-  // antes de confirmar, así que el primer render confirmado de la
-  // apertura ya usa el lazy nuevo.
-  const [wasOpen, setWasOpen] = useState(false);
-  // RONDA 35: instante en que empezó el intento vigente (apertura o
-  // Reintentar): el boundary lo usa para medir los ms de un error de
-  // render, que no lleva tiempo en su mensaje (ver intimateChat).
-  const [attemptStartedAt, setAttemptStartedAt] = useState(() => Date.now());
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) {
-      setChatLazy(() => lazy(loadChatModule));
-      setErrorKey((prev) => prev + 1);
-      setAttemptStartedAt(Date.now());
-    }
-  }
-  // RONDA 9 (stream C, punto 5) — VIGILANTE DE CARGA DEL DOCK.
-  //
-  // El camino ronda 8 (timeout 10 s en loadChatModule → boundary) cubre
-  // el chunk que tarda o rechaza, y el test r9-stream-c lo prueba con
-  // el ChatDock real. Pero el test de verificación de la ronda 8 vio el
-  // modal quedarse en "Cargando chat…" >10 s / 15 s SIN que el boundary
-  // apareciera nunca: si el lazy no se resuelve NI rechaza (o el
-  // reintento de React no llega al boundary en ese entorno), el spinner
-  // no tiene cota. Este vigilante es la segunda red: si el chat no
-  // montó en CHAT_LOAD_TIMEOUT_MS + 2 s, el dock muestra el mismo
-  // panel de error (Reintentar / Abrir en página completa) aunque el
-  // boundary no se haya disparado. `loadedRef` lo desarma en cuanto el
-  // chat monta (ChatReadyNotifier); al reintentar (errorKey) se rearma.
-  // RONDA 35: el vigilante NO pisa el diagnóstico del boundary — si el
-  // boundary ya capturó el error (timeout/descarga/render, con motivo
-  // + ms + mensaje), el temporizador sigue corriendo pero al vencer no
-  // registra segunda línea `[ChatDock]` ni sustituye el panel: el
-  // diagnóstico que manda es el del intento, no el del vigilante.
-  // `boundaryErrorRef` lo pone el boundary vía `onCatch` y se resetea
-  // con cada apertura/reintento, junto con `loadedRef`.
-  const loadedRef = useRef(false);
-  const boundaryErrorRef = useRef(false);
-  const [loadTimedOut, setLoadTimedOut] = useState(false);
-  const handleChatReady = useCallback(() => {
-    loadedRef.current = true;
-  }, []);
-  const handleBoundaryCatch = useCallback(() => {
-    boundaryErrorRef.current = true;
-  }, []);
+  const [loadState, setLoadState] = useState<ChatDockLoadState>({
+    status: "loading",
+    startedAt: Date.now(),
+  });
+
   useEffect(() => {
     if (!isOpen) return;
-    loadedRef.current = false;
-    boundaryErrorRef.current = false;
-    setLoadTimedOut(false);
+    let cancelled = false;
+    let settled = false;
+    const startedAt = Date.now();
+    setLoadState({ status: "loading", startedAt });
+    // Segunda red (antes el "vigilante" del Suspense): si el loader
+    // no se asienta en tope + 2 s de pared, el panel muestra el error
+    // con los ms REALES medidos desde la apertura. Solo dispara si el
+    // loader no se asentó: el `.then` de abajo lo limpia al asentarse.
     const timer = setTimeout(() => {
-      if (!loadedRef.current && !boundaryErrorRef.current) {
-        console.error(
-          "[ChatDock] el chat no montó en",
-          `${CHAT_LOAD_TIMEOUT_MS + 2000} ms; mostrando salida de error`,
-        );
-        setLoadTimedOut(true);
-      }
+      if (cancelled || settled) return;
+      settled = true;
+      const wallMs = Date.now() - startedAt;
+      console.error(
+        "[ChatDock] el chat no montó en",
+        `${wallMs} ms; mostrando salida de error`,
+      );
+      setLoadState({
+        status: "error",
+        diagnosis: describeChatWatchdogTimeout(wallMs),
+        startedAt,
+      });
     }, CHAT_LOAD_TIMEOUT_MS + 2000);
-    return () => clearTimeout(timer);
+    void loadChatModule().then(
+      (mod) => {
+        if (cancelled || settled) return;
+        settled = true;
+        clearTimeout(timer);
+        setLoadState({ status: "loaded", Component: mod.default, startedAt });
+      },
+      (error: unknown) => {
+        if (cancelled || settled) return;
+        settled = true;
+        clearTimeout(timer);
+        console.error("[ChatDock] no se pudo cargar el chat:", error);
+        setLoadState({
+          status: "error",
+          diagnosis: describeChatLoadError(error, startedAt),
+          startedAt,
+        });
+      },
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [isOpen, errorKey]);
+
   const handleRetry = () => {
-    setChatLazy(() => lazy(loadChatModule));
+    // El loader se muestra al instante (sin esperar al efecto, que
+    // corre tras el commit); el efecto re-carga con el intento nuevo
+    // y fija el `startedAt` que mide el diagnóstico.
+    setLoadState({ status: "loading", startedAt: Date.now() });
     setErrorKey((prev) => prev + 1);
-    setAttemptStartedAt(Date.now());
   };
   // Ronda 8 (punto 5): la página /chat-intimo monta el MISMO chat a
   // pantalla completa; al navegar, el efecto de MainLayout cierra el
@@ -938,30 +972,25 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
             </button>
           </div>
           <div className="h-[420px] bg-slate-100 dark:bg-black/40">
-            {loadTimedOut ? (
+            {loadState.status === "loading" && <ChatDockLoader />}
+            {loadState.status === "error" && (
               <ChatDockLoadError
                 onRetry={handleRetry}
                 onOpenFullPage={handleOpenFullPage}
-                diagnosis={describeChatWatchdogTimeout(
-                  CHAT_LOAD_TIMEOUT_MS + 2000,
-                )}
+                diagnosis={loadState.diagnosis}
               />
-            ) : (
-              <Suspense fallback={<ChatDockLoader />}>
+            )}
+            {loadState.status === "loaded" && (
+              <ChatDockErrorBoundary
+                key={errorKey}
+                onRetry={handleRetry}
+                onOpenFullPage={handleOpenFullPage}
+                attemptStartedAt={loadState.startedAt}
+              >
                 {/* embedded: el Chat a pantalla completa (h-screen) se
                 desbordaba dentro del dock de 420px y se solapaba. */}
-                <ChatDockErrorBoundary
-                  key={errorKey}
-                  onRetry={handleRetry}
-                  onOpenFullPage={handleOpenFullPage}
-                  onCatch={handleBoundaryCatch}
-                  attemptStartedAt={attemptStartedAt}
-                >
-                  <ChatReadyNotifier onReady={handleChatReady}>
-                    <ChatLazy embedded />
-                  </ChatReadyNotifier>
-                </ChatDockErrorBoundary>
-              </Suspense>
+                <loadState.Component embedded />
+              </ChatDockErrorBoundary>
             )}
           </div>
         </div>

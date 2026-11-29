@@ -262,8 +262,13 @@ describe("R34-A: el error del intento lleva motivo + tiempo (evidencia [ChatDock
     expect(mainLayout).not.toContain("espera a 6 s");
     expect(mainLayout).not.toContain("timeout 6 s en loadChatModule");
     expect(mainLayout).toContain("espera a 10 s");
-    // (a) Cada apertura recrea el lazy (no solo Reintentar).
-    expect(mainLayout).toContain("if (isOpen !== wasOpen)");
-    expect(mainLayout).toContain("setChatLazy(() => lazy(loadChatModule))");
+    // RONDA 36: el dock ya NO recrea un lazy por apertura — carga de
+    // forma imperativa (import en efecto + estado). La recreación por
+    // apertura era el mecanismo r34; la r36 lo sustituye porque el
+    // retry del Suspense se perdía (o llegaba tarde) y el vigilante
+    // ganaba la carrera. Ver r36-a-l36-dock-imperative.test.tsx.
+    expect(mainLayout).not.toContain("if (isOpen !== wasOpen)");
+    expect(mainLayout).not.toContain("setChatLazy(() => lazy(loadChatModule))");
+    expect(mainLayout).toContain("void loadChatModule().then(");
   });
 });

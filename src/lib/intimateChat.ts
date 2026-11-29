@@ -186,9 +186,12 @@ export async function loadChatModule(): Promise<ChatModule> {
  *   (o el fallo está en el render del chat); el `detail` trae el
  *   mensaje crudo, que es lo que decide entre un throw de render y
  *   un fallo de un chunk anidado.
- * - `vigilante`: el vigilante de ChatDock (ver MainLayout) disparó
- *   porque el chat no montó en el tope + 2 s: el import ni resolvió
- *   ni rechazó (ver `describeChatWatchdogTimeout`).
+ * - `vigilante`: la segunda red del efecto de ChatDock (ver
+ *   MainLayout) disparó porque el loader no se asentó en el tope +
+ *   2 s de pared: el import ni resolvió ni rechazó (ver
+ *   `describeChatWatchdogTimeout`). RONDA 36: los ms son los REALES
+ *   medidos desde la apertura (`Date.now() - startedAt`), no la
+ *   constante del tope + 2 s.
  *
  * `elapsedMs` sale del mensaje envuelto para `timeout`/`descarga`
  * (el loader ya lo midió); para `render` se mide desde
@@ -235,7 +238,13 @@ export function describeChatLoadError(
   };
 }
 
-/** Diagnóstico del camino del vigilante: sin error capturado, solo el tiempo. */
+/**
+ * Diagnóstico del camino de la segunda red: sin error capturado, solo
+ * el tiempo REAL de pared desde que empezó el intento (lo mide quien
+ * llama: `Date.now() - startedAt`). RONDA 36: antes el panel mostraba
+ * la constante del tope + 2 s, que no decía nada del tiempo real — el
+ * temporizador pudo disparar tarde y el panel lo ocultaba.
+ */
 export function describeChatWatchdogTimeout(
   elapsedMs: number,
 ): ChatLoadDiagnosis {

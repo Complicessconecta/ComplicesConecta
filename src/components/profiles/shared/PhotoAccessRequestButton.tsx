@@ -114,6 +114,17 @@ export function PhotoAccessRequestButton({
     toast({
       title: "Solicitud de fotos enviada",
       description: "Tu solicitud quedó registrada como pendiente.",
+      // Ronda 36 (stream B, P-44): 6000 ms, no los 3500 por
+      // defecto: el toast vive en el borde superior, lejos de la
+      // mirada y del dedo (botón del sidebar / galería, con la
+      // página desplazada), y la espera de 4 s del dirigido r35
+      // supera su vida anterior — a los 4 s ya no estaba aunque se
+      // hubiera disparado. La confirmación "hay que alcanzar a
+      // leerla" (mismo criterio que la variante destructive, 5000 ms
+      // en useToast). El portal del Toaster a document.body
+      // (MainLayout) pone el toast en el viewport visible; la
+      // duración le da tiempo a verse.
+      duration: 6000,
     });
     onSent?.();
   };

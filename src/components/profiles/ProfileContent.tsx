@@ -242,11 +242,18 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
       toast({
         title: "Solicitud de fotos enviada",
         description: "Tu solicitud quedó registrada como pendiente.",
+        // Ronda 36 (stream B, P-44): 6000 ms como el botón
+        // (PhotoAccessRequestButton): el toast debe seguir vivo
+        // pasada la ventana de 4 s del dirigido r35.
+        duration: 6000,
       });
     } else {
       toast({
         title: "No se pudo enviar la solicitud",
         description: result.error ?? "Inténtalo de nuevo.",
+        // Ronda 36 (stream B, P-44): el motivo también "hay que
+        // alcanzar a leerlo" (misma duración que el éxito).
+        duration: 6000,
       });
     }
   };

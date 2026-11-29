@@ -1418,3 +1418,114 @@ C:\USERS\CONEJ\DOCUMENTS\CONECTA-SOCIAL-COMUNIDAD-MAIN\SRC
 |  
 \---discover
 generateRandomProfiles.ts
+
+---
+
+## Limpieza de gemelos 2026-11-29 (stream C — eliminaciones en services/lib/hooks/pages + ruta ChatAuthenticated)
+
+- **Rama:** `cleanup/purga-c-eliminaciones-services-docs`, base master `6dd6d38`.
+  Decisiones por par en `~/workspace/museum/twin-diff-decisions.md` (61 pares, 2026-11-29
+  05:51 CST); reglas 8, 9 y 10 de `~/workspace/r28-patches/registro-bugs-interno.md`.
+  Verificación: `tsc --noEmit -p tsconfig.app.json --ignoreDeprecations 5.0` — el
+  conjunto de errores tras la purga es exactamente el baseline conocido (8 errores),
+  sin errores nuevos.
+- **Archivos eliminados en este stream (3) y por qué:**
+  - `src/services/auth/auth/MFAService.ts` (351 líneas) — gemelo muerto de
+    `src/services/auth/mfa/MFAService.ts` (339 líneas); ambos APP 0, sin importadores.
+    Se borra el de `auth/`; el de `mfa/` queda bloqueado (ver abajo) por su barrel.
+  - `src/index.css` — CSS muerto: `main.tsx:13` importa `src/styles/index.css`
+    (el vivo). Nadie importa `src/index.css` (solo comentarios lo mencionan).
+  - `src/pages/ChatAuthenticated.tsx` (531 líneas) — página mock (P-33:
+    `// Mock data - en producción vendría de la API`, chequeo
+    `demo_authenticated`/`demo_user`). Se quita también su ruta
+    `/chat-authenticated` y su `lazy` en `src/App.tsx`, y su entrada en
+    `src/utils/lazyComponents.ts`. El chat real es `src/pages/Chat.tsx`.
+    `App.tsx` NO referencia a `ChatRouteGate` (los dos `ChatRouteGate` los
+    borra el stream B), así que ahí no había nada que quitar.
+- **Bloqueados en este stream (14 archivos NO borrados):** cada uno tiene al menos
+  un importador que sobrevive en el árbol (barrel `index.ts`, archivo muerto
+  presente, test, o cadena viva) y la regla dura de la purga prohíbe borrarlo
+  mientras ese importador exista. Detalle con evidencia por archivo en
+  `~/workspace/r37-patches/stream-purga-c-eliminaciones-services-docs.md`. Dos
+  casos con cadena VIVA (borrarlos rompería código de la app, no solo muertos):
+  `src/services/ai/ConsentVerificationService.ts` (lo usa `hooks/useConsentVerification.ts`,
+  que usa la página viva `pages/Chat.tsx`) y
+  `src/services/notifications/OneSignalService.ts` (lo usa el vivo
+  `src/lib/notifications.ts`). El resto son shims bloqueados por su barrel
+  (`services/legal/index.ts`, `services/ai/index.ts`, `services/auth/index.ts`,
+  `services/notifications/index.ts`, `themes/index.ts`, `lib/index.ts`,
+  `lib/utils/index.ts`) o por un archivo muerto que otro stream borra
+  (`src/hooks/useTheme.ts` ← `components/ui/GlobalBackground.tsx`, lo borra el
+  stream B; `src/app/(admin)/hooks/useAdminDashboard.ts` ← paneles de
+  `components/admin/dashboard/`, uno lo borra el stream B). Caso especial:
+  `src/services/social/social/moderatorTimer.ts` (186 líneas, P-53) se RESTAURÓ
+  tras borrarlo: su shim `src/services/moderatorTimer.ts` sobrevive (bloqueado por
+  `src/hooks/useModeratorTimer.ts`) y el shim re-exporta la implementación, así que
+  sin ella el shim queda con un `export *` colgando y tsc reporta un error nuevo
+  en el shim. La pareja shim+implementación solo cae junta cuando caiga
+  `useModeratorTimer.ts` (hoy solo vive vía el barrel muerto `hooks/index.ts`).
+  Se desbloquean cuando caigan esos importadores (o se limpie la línea del barrel),
+  en una fase posterior.
+- **Justificación de NO refactorizar (regla 9, Wacko 2026-11-29 05:31 CST):** los
+  directorios se quedan como están, guste o no — ahí viven o vivirán archivos
+  útiles y refactorizar puede romper todo. NO se unifican ni se mueven directorios.
+  La limpieza purga el ARCHIVO, no mueve el directorio. Regla para archivos nuevos:
+  van en el directorio que les corresponde. Regla para directorios nuevos: no se
+  crean, se usan los existentes, salvo que se justifique que el nuevo es necesario.
+
+### Directorios con el mismo nombre en distinta ruta — NO son duplicados
+
+El NOMBRE se repite, el contenido no. Documentado explícito para no levantar
+falsos positivos en futuras auditorías (regla 9):
+
+- **`src/context/` vs `src/contexts/`** — `context/` tiene los contextos de la app:
+  `AppContext.tsx` (contexto unificado demo/producción) y `BackgroundContext.tsx`
+  (fondo: imagen actual e índice entre `/backgrounds/bg1.jpg`…`bg5.webp`).
+  `contexts/` tiene un solo archivo, `LoadingContext.tsx` (`isLoading` /
+  `setIsLoading`). Nombre parecido, responsabilidades distintas.
+- **`src/services/chat/` vs `src/services/social/chat/` (y `src/services/social/social/`)** —
+  `services/chat/` es el servicio de salas de chat (`ChatRoomService.ts`: tipo
+  `ChatRoom`, salas, participantes, `is_private`, `max_members`).
+  `services/social/chat/` es privacidad del chat en la capa social
+  (`ChatPrivacyService.ts`: solicitudes de chat `pending`/`accepted`/`rejected`).
+  `services/social/social/` son los servicios sociales generales
+  (`ContentModerationService`, `GalleryPrivacyService`, `InvitationsService`,
+  `MatchService`, `PredictiveMatchingService`, `ReportManagementService`,
+  `ReportService`, `SmartMatchingService`, `VideoChatService`, `postsService`,
+  `reportAIClassification`, `moderatorTimer` — este último borrado en esta purga).
+  El doble `social/social` es un anidado histórico, no un duplicado de
+  `services/social/chat/`.
+- **`src/components/profiles/` vs `src/pages/profiles/`** — `components/profiles/` es
+  la capa de PRESENTACIÓN (componentes: `AdvancedProfileEditor`,
+  `ProfileContent`, `ProfileNavTabs`, `couple/`, `single/`, `shared/`).
+  `pages/profiles/` es la capa RUTA (páginas: `couple/`, `single/`, `shared/`,
+  con resolución de perfil — `ProfileDetail` con `resolveProfileSync` y
+  constructores `fromDemoProfile`/`fromRandomProfile`/`fromLegacyDemo`/`fromDemoUser`).
+  Ruta+resolución vs presentación: patrón capa legítima, ambos vivos.
+- **`src/config/app-config.ts` vs `src/lib/app-config.ts`** — `config/` (61 líneas):
+  `AppConfig` (const: `env`, `api`, `supabase`) + `CONTRACT_ADDRESSES`; lo importan
+  `integrations/supabase/client.ts` y `services/payments/WalletService.ts`.
+  `lib/` (377 líneas): demo/auth (`appConfig`, `getAppConfig`, `handleDemoAuth`,
+  `isDemoCredential`, `DEMO_CREDENTIALS`, `checkDemoSession`…), 24 importadores.
+  Distinta responsabilidad. Riesgo anotado (P-59): ambos exportan `AppConfig`
+  (const vs interfaz) — peligro de colisión de nombres, no gemelo de archivo.
+- **`src/types/` — `src/integrations/supabase/types.ts` vs `src/services/analytics/analytics/ai/types.ts`** —
+  falso gemelo. El primero (5246 líneas) son los tipos generados de Supabase
+  (`Database`, `Tables`, `Json`…), vivo. El segundo (69 líneas) son tipos IA
+  (`AIConfig`, `AIScore`, `CompatibilityFeatures`, `ModelConfig`,
+  `ProfileWithInterests`), creado para romper la dependencia circular entre
+  `AILayerService.ts` y `models/PyTorchScoringModel.ts`. Otro archivo, otra función.
+- **`src/services/geo/` vs `src/services/core/geo/` (shim sano, se queda)** —
+  `services/geo/S2Service.ts` es un shim de 1 línea (`export * from
+  "@/services/core/geo/S2Service"`); la implementación vive en
+  `services/core/geo/S2Service.ts` (310 líneas: `S2Service`, `s2Service`,
+  `formatCellAreaKm2`). Lo importan `LocationSettings` y `useGeolocation`
+  (cadena viva completa). Patrón shim sano: una cara, una implementación.
+- **`src/components/layout/MainLayout.tsx` vs `src/layouts/MainLayout.tsx` — PENDIENTE-R37, SIN DECIDIR** —
+  en master `6dd6d38` el de `components/layout/` tiene 670 líneas y es el vivo
+  (lo importan `App.tsx`, `ImperativeLazyRoute`, `ProfileDetailRoute`; exporta
+  `ChatDock`, `PageLoader`, `DEMO_WELCOME_CREDIT_TOAST_DELAY_MS`) y es ARCHIVO
+  TOCADO POR LA RONDA 37 EN VUELO (stream A). El de `layouts/` (43 líneas) solo
+  vive vía el barrel muerto `layouts/index.ts`. No se decide hasta que la 37
+  aterrice y se re-verifique si el archivo vivo cambió; el veredicto esperado es
+  ELIMINAR SOBRANTE (`layouts/MainLayout.tsx`).

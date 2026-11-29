@@ -73,6 +73,11 @@ vi.mock("@/features/auth/useAuth", () => ({
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ toast: mockToast, toasts: [], dismiss: vi.fn() }),
   toast: mockToast,
+  // Ronda 37 (stream A, P-44): MainLayout consulta hasLiveToast
+  // antes de mostrar el +50 diferido. Sin él, el mock incompleto
+  // revienta el intento (vitest no define el export). En este test
+  // nunca hay un toast vivo: false = comportamiento anterior.
+  hasLiveToast: () => false,
 }));
 
 import { act, render } from "@testing-library/react";

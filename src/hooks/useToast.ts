@@ -187,6 +187,19 @@ function toast({ ...props }: Toast) {
   };
 }
 
+/**
+ * Ronda 37 (stream A, P-44): ¿hay un toast ABIERTO ahora mismo?
+ * Lee el estado en memoria (la misma fuente que lee el <Toaster />).
+ * Lo usa MainLayout para no disparar el toast diferido de
+ * bienvenida encima de un toast vivo: con TOAST_LIMIT=1, un toast
+ * nuevo reemplaza al anterior AL INSTANTE y la confirmación que el
+ * usuario está leyendo ("Solicitud de fotos enviada") desaparece
+ * del DOM sin dejar rastro — el síntoma exacto del dirigido r36.
+ */
+export function hasLiveToast(): boolean {
+  return memoryState.toasts.some((t) => t.open !== false);
+}
+
 function useToast() {
   const [state, setState] = React.useState<State>(memoryState);
 

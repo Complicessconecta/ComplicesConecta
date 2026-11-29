@@ -29,7 +29,7 @@ import { Toaster } from "@/components/ui/toaster";
 // retry (o lo retrasaba) y el vigilante ganaba la carrera: ver el
 // comentario de ChatDock y ~/workspace/r36-patches/stream-a-l36.md.
 import { NotificationContainer } from "@/components/animations/NotificationSystem";
-import { useToast } from "@/hooks/useToast";
+import { useToast, hasLiveToast } from "@/hooks/useToast";
 import {
   DEMO_WELCOME_CREDIT_EVENT,
   peekPendingWelcomeToast,
@@ -65,6 +65,94 @@ export const PageLoader = () => (
  * el reloj falso justo este retardo).
  */
 export const DEMO_WELCOME_CREDIT_TOAST_DELAY_MS = 4000;
+
+/**
+ * Ronda 37 (stream A, P-44) — CAUSA RAÍZ: el toast de bienvenida
+ * (+50 CMPX, diferido 4 s) REEMPLAZABA al instante cualquier toast
+ * vivo (TOAST_LIMIT=1). La sonda r37-a con el árbol real lo prueba:
+ * con la marca de bienvenida pendiente, el +50 dispara a los 4 s y
+ * la confirmación "Solicitud de fotos enviada" (6 s de vida)
+ * desaparece del DOM a mitad de lectura — el síntoma exacto del
+ * dirigido r36 (toast de bienvenida visto, toast de solicitud no
+ * visto, región Notifications (F8) vacía). El árbol real despacha
+ * bien el toast de solicitud (un solo ADD, vivo a +1 s/+3 s,
+ * dismiss ~6 s) y no hay otro toast() ni dismiss() en su camino:
+ * el comensal es el +50 diferido.
+ *
+ * El fix NO toca TOAST_LIMIT (1, decisión de Wacko, r26) ni el
+ * toast de solicitud: el +50 ESPERA su turno. `scheduleWelcomeToastWhenFree`
+ * programa el intento a +4 s como antes; al disparar, la marca se
+ * toma como antes (sigue siendo el token exactamente-una-vez: el
+ * otro intento la encuentra vacía y se salta) y lo que se difiere
+ * es solo el MOSTRAR — si hay un toast abierto, reintenta cada 1 s
+ * hasta que no haya ninguno, o hasta agotar los reintentos (~50 s,
+ * dentro de la frescura de 60 s de la marca), en cuyo caso no se
+ * muestra nada (la garantía primaria del crédito es el banner,
+ * r29). Los timers viven en el array del efecto que los programó:
+ * un remontaje los limpia y la marca sobrevive para la siguiente
+ * oportunidad (si aún no se tomó).
+ */
+export const WELCOME_TOAST_DEFER_MS = 1000;
+export const WELCOME_TOAST_MAX_DEFERS = 50;
+
+type WelcomeToastFn = (props: {
+  title: string;
+  description: string;
+}) => unknown;
+
+export function scheduleWelcomeToastWhenFree(
+  showToast: WelcomeToastFn,
+  resolveDetail: () => DemoWelcomeCreditEventDetail | null,
+  timers: Array<ReturnType<typeof setTimeout>>,
+  defersLeft: number = WELCOME_TOAST_MAX_DEFERS,
+): void {
+  timers.push(
+    setTimeout(() => {
+      // La marca se toma AL DISPARAR, como antes: es el token
+      // exactamente-una-vez — el otro intento la encuentra vacía y
+      // se salta, y un remontaje que limpie este timer la deja para
+      // la siguiente oportunidad. Lo que se difiere es solo el
+      // MOSTRAR, no la toma: el detalle ya resuelto (marca tomada,
+      // o el detalle en memoria del primer intento si no hay
+      // localStorage — r27: el primer intento muestra igual el
+      // detalle programado) espera a que no haya un toast vivo.
+      const detail = resolveDetail();
+      if (!detail) {
+        console.info("[toast-diag] welcome toast skipped: mark gone");
+        return;
+      }
+      const showWhenFree = (remaining: number) => {
+        if (hasLiveToast()) {
+          console.info(
+            "[toast-diag] welcome toast deferred: live toast open, retry in 1s",
+          );
+          if (remaining > 0) {
+            timers.push(
+              setTimeout(
+                () => showWhenFree(remaining - 1),
+                WELCOME_TOAST_DEFER_MS,
+              ),
+            );
+          }
+          return;
+        }
+        console.info(
+          "[toast-diag] welcome toast shown",
+          detail.accountType,
+          detail.balance,
+        );
+        showToast({
+          title: "🎁 +50 CMPX de bienvenida",
+          description:
+            detail.balance !== null
+              ? `Tu saldo ahora es de ${detail.balance} CMPX.`
+              : "Se acreditaron 50 CMPX a tu cartera.",
+        });
+      };
+      showWhenFree(defersLeft);
+    }, DEMO_WELCOME_CREDIT_TOAST_DELAY_MS),
+  );
+}
 
 export const MainLayout = () => {
   const { profile: _profile, isAuthenticated, user, signOut } = useAuth();
@@ -114,22 +202,16 @@ export const MainLayout = () => {
         detail.accountType,
         detail.balance,
       );
-      timers.push(
-        setTimeout(() => {
-          const mark = takePendingWelcomeToast();
-          console.info(
-            "[toast-diag] first-attempt timer fired, mark taken:",
-            mark !== null,
-            "toast() called",
-          );
-          toast({
-            title: "🎁 +50 CMPX de bienvenida",
-            description:
-              detail.balance !== null
-                ? `Tu saldo ahora es de ${detail.balance} CMPX.`
-                : "Se acreditaron 50 CMPX a tu cartera.",
-          });
-        }, DEMO_WELCOME_CREDIT_TOAST_DELAY_MS),
+      // Ronda 37 (stream A, P-44): el +50 ya no dispara a ciegas
+      // (ver scheduleWelcomeToastWhenFree): si hay un toast vivo,
+      // espera su turno en vez de reemplazarlo al instante. Primer
+      // intento: el detalle en memoria es autoritativo — sin
+      // localStorage la marca nunca se escribió y aun así se muestra
+      // (r27).
+      scheduleWelcomeToastWhenFree(
+        toast,
+        () => takePendingWelcomeToast() ?? detail,
+        timers,
       );
     };
     // Evento disparado antes de montar el listener (init-restore en
@@ -204,28 +286,14 @@ export const MainLayout = () => {
         pending.accountType,
         pending.balance,
       );
-      timers.push(
-        setTimeout(() => {
-          const detail = takePendingWelcomeToast();
-          if (!detail) {
-            console.info(
-              "[toast-diag] second-chance timer fired, mark already taken: toast skipped",
-            );
-            return;
-          }
-          console.info(
-            "[toast-diag] second-chance timer fired, mark taken: toast() called",
-            detail.accountType,
-            detail.balance,
-          );
-          toast({
-            title: "🎁 +50 CMPX de bienvenida",
-            description:
-              detail.balance !== null
-                ? `Tu saldo ahora es de ${detail.balance} CMPX.`
-                : "Se acreditaron 50 CMPX a tu cartera.",
-          });
-        }, DEMO_WELCOME_CREDIT_TOAST_DELAY_MS),
+      // Ronda 37 (stream A, P-44): mismo diferido que el primer
+      // intento (ver scheduleWelcomeToastWhenFree). Segunda
+      // oportunidad: sin marca tomada al disparar no hay nada que
+      // mostrar (el primer intento ya la consumió).
+      scheduleWelcomeToastWhenFree(
+        toast,
+        () => takePendingWelcomeToast(),
+        timers,
       );
     }
     return () => {

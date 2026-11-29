@@ -300,7 +300,11 @@ describe("R36-B P-44: matiz (b) en limpio — la baldosa privada", () => {
         </MemoryRouter>,
       );
       fireEvent.click(screen.getByRole("tab", { name: "Ver Galería" }));
-      fireEvent.click(await screen.findByText("Click para solicitar"));
+      // Ronda 37 (stream B): con pendiente previa la baldosa YA dice
+      // "Solicitud enviada" al montar (antes decía "Click para
+      // solicitar"); el toque va a la baldosa en ese estado y el
+      // camino de error con motivo sigue intacto.
+      fireEvent.click(await screen.findByText("Solicitud enviada"));
       await waitFor(() => {
         expect(
           screen.getByText("No se pudo enviar la solicitud"),

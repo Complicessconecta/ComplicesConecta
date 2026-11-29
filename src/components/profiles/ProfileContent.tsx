@@ -28,7 +28,13 @@ import {
   AnonymousOwnGalleryAccess,
   PhotoAccessCountdown,
 } from "@/components/profiles/shared/PhotoAccessCountdown";
-import { canonicalDemoOwnerId, sendPhotoAccessRequest } from "@/lib/friends";
+import {
+  canonicalDemoOwnerId,
+  FRIEND_REQUESTS_CHANGED_EVENT,
+  getPhotoAccessStatusSync,
+  sendPhotoAccessRequest,
+  type PhotoAccessStatus,
+} from "@/lib/friends";
 import {
   useSmartMatching,
   type UserProfile,
@@ -239,6 +245,11 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
       galleryIsDemo,
     );
     if (result.ok) {
+      // Ronda 37 (stream B, baldosa privada): el estado de la
+      // baldosa se fija desde el resultado. En real no hay evento
+      // local que la re-lea (el insert es Supabase); en demo el
+      // evento de writeLocalRequests ya la re-leyó al mismo valor.
+      setTilePhotoStatus("pending");
       toast({
         title: "Solicitud de fotos enviada",
         description: "Tu solicitud quedó registrada como pendiente.",
@@ -248,6 +259,12 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
         duration: 6000,
       });
     } else {
+      // Duplicado u otro rechazo: re-leer el estado guardado para
+      // que la baldosa refleje la pendiente que ya existe (o la
+      // concesión viva) y nunca vuelva a "Click para solicitar"
+      // cuando ya hay una solicitud. En real sin duplicado local el
+      // estado queda en "none" y la baldosa no cambia.
+      setTilePhotoStatus(getPhotoAccessStatusSync(viewerId, galleryOwnerId));
       toast({
         title: "No se pudo enviar la solicitud",
         description: result.error ?? "Inténtalo de nuevo.",
@@ -257,6 +274,47 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
       });
     }
   };
+
+  // Ronda 37 (stream B, baldosa privada): la baldosa "Click para
+  // solicitar" era JSX estático — nunca leía el estado de la
+  // solicitud. Tras enviar desde el botón (a) seguía invitando a un
+  // clic que la guarda de duplicado de sendPhotoAccessRequest
+  // rechaza ("Ya pediste acceso a las fotos"), y tras enviar desde
+  // la propia baldosa en limpio tampoco cambiaba: la única
+  // confirmación era el toast (invisible en vivo en el perfil,
+  // P-44) + la píldora del botón en otra zona de la página. En vivo
+  // el toque se veía como un no-op (dirigido r36 (b): dos toques,
+  // cero efecto). Ahora la baldosa lee el estado guardado
+  // (getPhotoAccessStatusSync, el mismo que lee el botón) al montar,
+  // tras su propio envío y cuando otra vista cambia el almacén
+  // (FRIEND_REQUESTS_CHANGED_EVENT, mismo patrón r14 F3 del botón):
+  // pendiente → "Solicitud enviada"; concedido vigente → "Acceso
+  // concedido". Sin dueño conocido o siendo el propio dueño, el
+  // estado queda en "none" y la baldosa no cambia (el aviso de
+  // "Contenido privado" del handler sigue como antes).
+  const tileViewerId = galleryViewerId ?? currentUserId;
+  const [tilePhotoStatus, setTilePhotoStatus] =
+    useState<PhotoAccessStatus>("none");
+  useEffect(() => {
+    if (!galleryOwnerId || tileViewerId === galleryOwnerId) {
+      setTilePhotoStatus("none");
+      return;
+    }
+    setTilePhotoStatus(getPhotoAccessStatusSync(tileViewerId, galleryOwnerId));
+  }, [tileViewerId, galleryOwnerId]);
+  useEffect(() => {
+    if (!galleryOwnerId || tileViewerId === galleryOwnerId) return;
+    const refreshTileStatus = () =>
+      setTilePhotoStatus(
+        getPhotoAccessStatusSync(tileViewerId, galleryOwnerId),
+      );
+    window.addEventListener(FRIEND_REQUESTS_CHANGED_EVENT, refreshTileStatus);
+    return () =>
+      window.removeEventListener(
+        FRIEND_REQUESTS_CHANGED_EVENT,
+        refreshTileStatus,
+      );
+  }, [tileViewerId, galleryOwnerId]);
 
   // Ronda 11 (stream A, 1f): la cuenta atrás del acceso concedido a
   // la galería limitada vive en PhotoAccessCountdown (tick de 1 s,
@@ -825,7 +883,15 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
                     <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center">
                       <LockIcon className="w-14 h-14 text-white mb-2" />
                       <span className="text-white text-sm">
-                        Click para solicitar
+                        {/* Ronda 37 (stream B): la baldosa refleja el
+                            estado guardado — nunca "Click para
+                            solicitar" cuando ya hay una solicitud
+                            pendiente o el acceso está concedido. */}
+                        {tilePhotoStatus === "pending"
+                          ? "Solicitud enviada"
+                          : tilePhotoStatus === "accepted"
+                            ? "Acceso concedido"
+                            : "Click para solicitar"}
                       </span>
                     </div>
                   </div>

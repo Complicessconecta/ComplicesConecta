@@ -14,7 +14,6 @@ export * from "./media"; // Migrado a media/ subdirectorio
 export type { LocationCoordinates } from "./distance-utils";
 export { resizeImage as resizeImageOpt } from "./image-optimization";
 export * from "./medianames";
-export * from "./mobile";
 export * from "./userAgent";
 
 // Storage (mantener exportaciones directas para evitar conflictos)
@@ -64,7 +63,6 @@ export * from "@/hooks/useToast";
 // Utils
 export * from "@/shared/lib/cn";
 export * from "@/shared/lib/format";
-export * from "@/shared/lib/validation";
 
 // Entities
 export * from "@/entities/user";

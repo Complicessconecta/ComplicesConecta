@@ -547,9 +547,23 @@ const Profiles: React.FC = () => {
             </Badge>
           )}
         </div>
+        {/* Ronda 35 (stream C, P-43): el botón era decorativo — solo
+            registraba un log y nunca navegaba (test dirigido r34:
+            "Ver Perfil Completo" sin respuesta tras 3 clics en
+            /profiles; los perfiles solo se abrían desde /discover).
+            Ahora navega a /profile/:id, la misma ruta que usan las
+            tarjetas de Discover (MainProfileCard / SingleProfileCard /
+            CoupleProfileCard: navigate(`/profile/${id}`)) y que
+            ProfileDetailRoute carga con tope de 15 s (ronda 19). Los
+            ids demo se conservan (loadDemoProfiles mapea id: p.id) y
+            ProfileDetail los resuelve del roster canónico, así que
+            funciona en demo y en real. */}
         <Button
           className="w-full px-3 py-2 text-sm bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 transition-all duration-200"
-          onClick={() => logger.info("Ver perfil:", { profileId: profile.id })}
+          onClick={() => {
+            logger.info("Ver perfil:", { profileId: profile.id });
+            navigate(`/profile/${profile.id}`);
+          }}
         >
           Ver Perfil Completo
         </Button>
@@ -632,7 +646,16 @@ const Profiles: React.FC = () => {
               </p>
 
               {/* Sección de búsqueda IA */}
-              <Card className="max-w-2xl mx-auto mb-8 shadow-glow border-primary/20">
+              {/* RONDA 35 (P-42): esta tarjeta NO usa el `Card` pelado.
+                  La página es morada fija por diseño y todo su
+                  contenido es blanco fijo, pero `bg-card` es blanco
+                  en tema claro: el título "Búsqueda Inteligente por
+                  IA" (texto blanco) quedaba invisible en claro.
+                  Misma superficie de vidrio oscuro fija que la
+                  tarjeta hermana "Filtros Avanzados" (`bg-white/10
+                  backdrop-blur-sm border-white/20`): el contenido
+                  blanco es legible en claro Y en oscuro. */}
+              <Card className="max-w-2xl mx-auto mb-8 shadow-glow bg-white/10 backdrop-blur-sm border-white/20">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="flex items-center gap-2">

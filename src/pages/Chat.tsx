@@ -1732,13 +1732,14 @@ const Chat = ({ embedded = false }: { embedded?: boolean } = {}) => {
                       // veía cambiar el botón. El `onSent` solo corre
                       // tras `result.ok`, así que el toast es solo de
                       // éxito.
+                      // Ronda 35 (stream C, G2-a): el toast se movió
+                      // DENTRO de PhotoAccessRequestButton (el perfil
+                      // monta el botón sin `onSent` y se quedaba sin
+                      // toast). Aquí solo queda el cambio de estado
+                      // propio; el botón ya dispara el toast, no se
+                      // duplica.
                       onSent={() => {
                         setPhotoAccessStatus("pending");
-                        toast({
-                          title: "Solicitud de fotos enviada",
-                          description:
-                            "Tu solicitud quedó registrada como pendiente.",
-                        });
                       }}
                     />
                   )}

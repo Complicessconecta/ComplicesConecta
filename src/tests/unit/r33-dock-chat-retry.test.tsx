@@ -18,16 +18,16 @@
  * Y el reintento manual tampoco podía salvarlo mientras la primera
  * descarga seguía en vuelo: el navegador deduplica el `import()` del
  * mismo chunk, así que el reintento espera LA MISMA descarga y falla
- * cuando esa descarga falla — a los 5–10 s, no a los 15 s del tope ni
- * a los 17 s del vigilante (ningún temporizador del código dispara a
+ * cuando esa descarga falla — a los 5–10 s, no a los 10 s del tope ni
+ * a los 12 s del vigilante (ningún temporizador del código dispara a
  * 5–10 s; el único camino a un error tan rápido es el rechazo del
  * `import()` compartido). La descarga fresca solo llega cuando el
  * import anterior ya rechazó (el mapa de módulos queda limpio) — que
  * es justo lo que hace "Abrir en página completa" después del fallo.
  *
  * El fix (src/lib/intimateChat.ts): un reintento ante rechazo del
- * import DENTRO del mismo tope de 15 s — la carrera no se alarga, el
- * spinner sigue sin poder pasar de ~15 s y el vigilante de 17 s sigue
+ * import DENTRO del mismo tope de 10 s — la carrera no se alarga, el
+ * spinner sigue sin poder pasar de ~10 s y el vigilante de 12 s sigue
  * cubriendo. Solo se reintenta el rechazo: si vence el tope, la
  * descarga sigue en curso y reintentarla sería esperar la misma.
  *
@@ -38,10 +38,10 @@
  * 2. Un fallo persistente sigue rechazando (el panel de error no se
  *    esconde) y solo consume 2 intentos.
  * 3. Un chunk colgado (nunca resuelve ni rechaza) sigue rechazando
- *    por el tope a los 15 s, con UN solo intento: el presupuesto no
+ *    por el tope a los 10 s, con UN solo intento: el presupuesto no
  *    se alargó.
  * 4. Mecanismo del 5–10 s: un rechazo del import llega en
- *    milisegundos, no a los 15 s del tope. (El "compartido" entre
+ *    milisegundos, no a los 10 s del tope. (El "compartido" entre
  *    precarga y dock — dos llamadas, un import en vuelo — no se pudo
  *    reproducir bajo el runner de vitest, que no deduplica imports
  *    concurrentes mockeados; ver la NOTA dentro del test 4. La mitad
@@ -140,7 +140,7 @@ describe("R33-D: el dock reintenta un fallo transitorio del chunk", () => {
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("un chunk colgado sigue rechazando por el tope a los 15 s, con un solo intento", async () => {
+  it("un chunk colgado sigue rechazando por el tope a los 10 s (RONDA 35: era 15 s), con un solo intento", async () => {
     vi.useFakeTimers();
     let attempts = 0;
     const { loadChatModule } = await loadWithMockedChat(() => {
@@ -152,17 +152,17 @@ describe("R33-D: el dock reintenta un fallo transitorio del chunk", () => {
     await vi.advanceTimersByTimeAsync(CHAT_LOAD_TIMEOUT_MS);
     await assertion;
     // Nada rechazó, así que no hubo reintento: el presupuesto de
-    // 15 s no se alargó.
+    // 10 s no se alargó.
     expect(attempts).toBe(1);
     vi.useRealTimers();
     vi.resetModules();
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("mecanismo del 5–10 s: un rechazo del import llega en milisegundos, no a los 15 s del tope", async () => {
+  it("mecanismo del 5–10 s: un rechazo del import llega en milisegundos, no a los 10 s del tope", async () => {
     // Lo que este test prueba es el MOMENTO: un rechazo del import
-    // (descarga fallida) llega al dock en milisegundos, no a los 15 s
-    // del tope ni a los 17 s del vigilante — por eso la captura P-28
+    // (descarga fallida) llega al dock en milisegundos, no a los 10 s
+    // del tope ni a los 12 s del vigilante — por eso la captura P-28
     // vio el error en 5–10 s.
     //
     // NOTA (2026-11-28): el "compartido" entre precarga y dock (dos
@@ -198,9 +198,9 @@ describe("R33-D: el dock reintenta un fallo transitorio del chunk", () => {
     const settled = await Promise.allSettled([pending]);
     const elapsedMs = Date.now() - startedAt;
     expect(settled[0].status).toBe("rejected");
-    // El error llegó en milisegundos: muy por debajo del tope de 15 s
-    // y del vigilante de 17 s. Si el error dependiera de algún
-    // temporizador del código, habría tardado 15.000 ms.
+    // El error llegó en milisegundos: muy por debajo del tope de 10 s
+    // y del vigilante de 12 s. Si el error dependiera de algún
+    // temporizador del código, habría tardado 10.000 ms.
     expect(elapsedMs).toBeLessThan(5000);
     const reason = (settled[0] as PromiseRejectedResult).reason as Error;
     expect(reason.message).toMatch(

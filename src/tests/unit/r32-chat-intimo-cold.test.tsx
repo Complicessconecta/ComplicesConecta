@@ -75,7 +75,7 @@
  *
  * DISCRIMINACIÓN: este archivo NO tiene FAIL-before de código —
  * documenta el mecanismo investigado y fija los invariantes (tope
- * 15 s, vigilante +2 s, precarga, reintento-sobre-la-misma-
+ * 10 s (RONDA 35: era 15 s), vigilante +2 s, precarga, reintento-sobre-la-misma-
  * descarga, no-scroll al abrir). No hay cambio de código para L2
  * ni para S: la evidencia muestra que no hay defecto de código
  * que arreglar en ninguno de los dos. Los FAIL-before de la
@@ -99,9 +99,9 @@ beforeEach(() => {
   vi.useRealTimers();
 });
 
-describe("R32-L2: el tope y el vigilante siguen en 15 s / 17 s", () => {
-  it("CHAT_LOAD_TIMEOUT_MS sigue en 15000 (no se sube sin evidencia)", () => {
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
+describe("R32-L2: el tope y el vigilante siguen en 10 s / 12 s (RONDA 35: eran 15 s / 17 s)", () => {
+  it("CHAT_LOAD_TIMEOUT_MS sigue en 10000 (RONDA 35: bajó de 15000; no se sube sin evidencia)", () => {
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(10000);
   });
 
   it("el vigilante del dock sigue al timeout (+2000) y la precarga al montar sigue", async () => {
@@ -139,7 +139,7 @@ describe("R32-L2: el reintento re-corre la misma descarga (dedupe del import() n
     );
 
     // Intento 1 (apertura en frío): la descarga no completa en
-    // 15 s → rechaza por el tope (el boundary muestra el panel).
+    // el tope → rechaza por el tope (el boundary muestra el panel).
     const first = loadChatModule();
     let firstError: unknown;
     first.catch((err) => {
@@ -149,7 +149,7 @@ describe("R32-L2: el reintento re-corre la misma descarga (dedupe del import() n
     expect(firstError).toBeInstanceOf(Error);
     expect((firstError as Error).message).toMatch(/timeout/i);
 
-    // Intento 2 ("Reintentar"): NUEVA carrera de 15 s sobre la
+    // Intento 2 ("Reintentar"): NUEVA carrera (el tope) sobre la
     // MISMA descarga atascada → rechaza IGUAL. El reintento no
     // reinicia la descarga; solo le da otra ventana al mismo
     // fetch. Es el "Reintentar falla igual" vivo (×2).

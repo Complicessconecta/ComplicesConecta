@@ -200,14 +200,17 @@ describe("punto 11: gate de perfil privado para no-amigos", () => {
 });
 
 describe("punto 5: carga del Chat Íntimo acotada", () => {
-  it("el timeout es 15 s desde la ronda 31 (era 6 s; mismo tope que /feed, /profiles y /ai-help)", () => {
-    // RONDA 31: el tope subió de 6 s a 15 s con evidencia viva (test
-    // dirigido 2026-11-28: la carga en frío cruzaba los 6 s en la
-    // apertura y en el Reintentar). La cota por debajo de 8 s del
-    // test de verificación original ya no aplica: la puerta es 15 s
-    // y el rechazo más allá del tope se fija en r31-chat-intimo
-    // (chunk a 16 s).
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
+  it("el timeout es 10 s desde la ronda 35 (era 15 s; las páginas completas siguen en 15 s)", () => {
+    // RONDA 35: el tope bajó de 15 s a 10 s por decisión de Wacko
+    // (2026-11-29 00:43 CST): fallar rápido con Reintentar es mejor UX
+    // que un spinner de 15 s; evidencia: cargas legítimas
+    // instantáneas–~2 s y ventana 10–15 s vacía (ningún dirigido mostró
+    // una descarga legítima completando entre 10 y 15 s). Criterio de
+    // vuelta atrás: `timeout, 10000 ms` + Reintentar instantáneo → el
+    // tope vuelve a 15 s. Las páginas completas (ImperativeLazyRoute)
+    // quedan en 15 s. El rechazo más allá del tope se fija en
+    // r31-chat-intimo (chunk a 16 s sigue rechazando).
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(10000);
   });
 
   it("un chunk que nunca resuelve rechaza en vez de dejar el spinner eterno", async () => {

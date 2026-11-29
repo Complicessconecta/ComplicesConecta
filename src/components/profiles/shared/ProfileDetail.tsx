@@ -449,7 +449,17 @@ const ProfileDetail = () => {
               visible (punto 13, ronda 6). Antes el post se renderizaba
               siempre y el vacío miraba solo `demoPost`, así que en
               /profile/3 salían los dos a la vez. */}
-          {profile.name === "Ana" && <ProfileContent />}
+          {profile.name === "Ana" && (
+            <ProfileContent
+              // Ronda 35 (stream C, G2-b): quién pide y de quién son
+              // las fotos, para que la baldosa "Click para solicitar"
+              // de la galería privada envíe la solicitud de verdad
+              // (antes no se pasaban y el clic solo avisaba).
+              galleryViewerId={viewerId}
+              galleryOwnerId={String(profile.id)}
+              galleryIsDemo={isDemo}
+            />
+          )}
         </div>
         <main className="container mx-auto px-4 py-8">
           {/* Back Button */}

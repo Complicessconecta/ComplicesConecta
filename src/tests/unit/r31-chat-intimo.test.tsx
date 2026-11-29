@@ -91,10 +91,13 @@
  *     /profiles y /ai-help usan 15 s); el vigilante del dock sigue
  *     automáticamente (CHAT_LOAD_TIMEOUT_MS + 2000 = 17 s). El panel
  *     de error para fallos genuinos sigue existiendo (test 6).
+ *     RONDA 35: el tope baja de 15000 a 10000 (decisión de Wacko;
+ *     ver r35-dock-chat-diagnosis) y el vigilante pasa a 12 s.
  *
  * DISCRIMINACIÓN: en el árbol sin el fix fallan 5 (pin de
  * shared-core, pin de import directo sin barril, chunk a 7 s,
- * chunk a 14 s, pin 15000); pasan los 6 guardas (grupo pages-chat
+ * chunk a 14 s (RONDA 35: ahora rechaza por el tope de 10 s), pin
+ * 10000); pasan los 6 guardas (grupo pages-chat
  * intacto, chunk a 16 s sigue rechazando, fallo genuino → rechazo,
  * reintentar tras fallo transitorio carga, vigilante + precarga,
  * rama demo sin Supabase). Tras el fix, 11/11.
@@ -205,12 +208,15 @@ describe("R31-L: el grafo en frío del chat no arrastra pages-large", () => {
   });
 });
 
-describe("R31-L: el tope de carga del chat es 15 s (era 6 s)", () => {
-  it("CHAT_LOAD_TIMEOUT_MS es 15000", () => {
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
+describe("R31-L: el tope de carga del chat es 10 s (era 15 s hasta la ronda 35)", () => {
+  it("CHAT_LOAD_TIMEOUT_MS es 10000 (RONDA 35: bajó de 15000; ver r35-dock-chat-diagnosis)", () => {
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(10000);
   });
 
   it("un chunk lento-pero-sano a 7 s resuelve dentro del tope", async () => {
+    // RONDA 35: el tope es ahora 10 s (era 15 s); el chunk a 7 s
+    // sigue resolviendo dentro. El chunk a 14 s ya no cabe (ver el
+    // test siguiente).
     vi.useFakeTimers();
     const { loadChatModule } = await loadWithMockedChat(
       mockedChatResolvingAfter(7000),
@@ -241,27 +247,20 @@ describe("R31-L: el tope de carga del chat es 15 s (era 6 s)", () => {
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("un chunk lento-pero-sano a 14 s resuelve dentro del tope", async () => {
+  it("un chunk a 14 s ya NO resuelve dentro del tope de 10 s (RONDA 35: el tope bajó de 15 s a 10 s)", async () => {
+    // Antes de la ronda 35 este test afirmaba que el chunk a 14 s
+    // resolvía dentro del tope de 15 s. Con el tope en 10 s, una
+    // descarga legítima que necesitara 14 s ya no cabe: rechaza por
+    // el tope y el panel ofrece Reintentar (que resuelve al instante
+    // si la descarga terminó entretanto). El "lento-pero-sano que
+    // resuelve" lo sigue cubriendo el test del chunk a 7 s.
     vi.useFakeTimers();
     const { loadChatModule } = await loadWithMockedChat(
       mockedChatResolvingAfter(14000),
     );
-    const pending = loadChatModule();
-    let resolved: unknown;
-    let failure: unknown;
-    pending.then(
-      (mod) => {
-        resolved = mod;
-      },
-      (err) => {
-        failure = err;
-      },
-    );
-    await vi.advanceTimersByTimeAsync(14000);
-    expect(failure).toBeUndefined();
-    expect(typeof (resolved as { default: unknown }).default).toBe(
-      "function",
-    );
+    const assertion = expect(loadChatModule()).rejects.toThrow(/timeout/i);
+    await vi.advanceTimersByTimeAsync(CHAT_LOAD_TIMEOUT_MS);
+    await assertion;
     vi.useRealTimers();
     vi.resetModules();
     vi.doUnmock("@/pages/Chat");

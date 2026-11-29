@@ -153,11 +153,21 @@ describe("punto 5b: dock con camino de carga SIN timeout (ronda 7)", () => {
       // …y el camino de carga NO tiene timeout (ronda 7: import pelado,
       // sin carrera): el boundary no puede dispararse porque nada
       // rechaza. Solo el vigilante del dock (6 s + 2 s) acota el spinner.
-      vi.doMock("@/lib/intimateChat", () => ({
-        OPEN_INTIMATE_CHAT_EVENT: "complices:open-chat-intimo",
-        CHAT_LOAD_TIMEOUT_MS: 6000,
-        loadChatModule: () => import("@/pages/Chat"),
-      }));
+      // RONDA 35: el mock cubre el módulo REAL y solo anula el tope y
+      // el loader — MainLayout importa además `describeChatLoadError`
+      // y `describeChatWatchdogTimeout` de este módulo, y un mock
+      // parcial sin ellos rompe el render del panel del vigilante.
+      vi.doMock("@/lib/intimateChat", async () => {
+        const actual =
+          await vi.importActual<typeof import("@/lib/intimateChat")>(
+            "@/lib/intimateChat",
+          );
+        return {
+          ...actual,
+          CHAT_LOAD_TIMEOUT_MS: 6000,
+          loadChatModule: () => import("@/pages/Chat"),
+        };
+      });
       const { ChatDock } = await import("@/components/layout/MainLayout");
 
       render(

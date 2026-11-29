@@ -59,10 +59,11 @@
  *   lazy; ImperativeLazyRoute no añadiría nada.
  * Este archivo fija ese comportamiento existente (sin afirmar un fix):
  * (5) un chunk lento-pero-sano a 7 s resuelve dentro del tope de
- * 15 s (RONDA 31: el tope subió de 6 s a 15 s — ver r31-chat-intimo;
+ * 10 s (RONDA 35: el tope bajó de 15 s a 10 s — ver r35-dock-chat-diagnosis;
+ * RONDA 31: el tope subió de 6 s a 15 s — ver r31-chat-intimo;
  * antes de la ronda 31 este test afirmaba que rechazaba);
  * (6) un chunk a 5 s resuelve dentro del tope; (7) el timeout es
- * 15000; (8) FAQ no tiene loader propio y el panel es el dock de
+ * 10000; (8) FAQ no tiene loader propio y el panel es el dock de
  * MainLayout, con su copia exacta y sus dos caminos de timeout;
  * (9) el "Cargando..." reportado es el PageLoader, no el loader
  * interno de Feed.
@@ -75,7 +76,7 @@
  * del fix de L1 — son pins del comportamiento existente, no de un
  * fix. La subida del timeout prevista aquí la hizo la ronda 31
  * (r31-chat-intimo): el test (5) ahora afirma que el chunk a 7 s
- * resuelve y el (7) fija 15000.
+ * resuelve y el (7) fija 10000 (RONDA 35: bajó de 15000).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -195,13 +196,14 @@ describe("R30-L1: cableado de /feed en App.tsx", () => {
 });
 
 describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fix)", () => {
-  it("un chunk lento-pero-sano a 7 s resuelve dentro del tope de 15 s (ronda 31: el tope subió de 6 s)", async () => {
+  it("un chunk lento-pero-sano a 7 s resuelve dentro del tope de 10 s (RONDA 35: era 15 s; ronda 31: el tope subió de 6 s)", async () => {
     // RONDA 31: antes de la subida, este test fijaba que el chunk a
     // 7 s RECHAZABA por el timeout de 6 s. El test dirigido
     // 2026-11-28 13:42–13:54 CST mostró que la carga en frío del
     // chat (pages-chat + pages-large estático, ~666 kB gzip) cruza
     // los 6 s en el teléfono, en la apertura y en el Reintentar;
-    // el tope es ahora 15 s (mismo que /feed, /profiles, /ai-help)
+    // el tope es ahora 10 s (RONDA 35: era 15 s; /feed y las demás
+    // ImperativeLazyRoute quedan en 15 s)
     // y el chunk a 7 s resuelve. El rechazo más allá del tope se
     // fija en r31-chat-intimo (chunk a 16 s).
     vi.useFakeTimers();
@@ -255,8 +257,8 @@ describe("R30-L2: panel Chat Íntimo — comportamiento existente fijado (sin fi
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("el timeout es 15 s desde la ronda 31 (era 6 s; lo subió la evidencia viva)", () => {
-    expect(CHAT_LOAD_TIMEOUT_MS).toBe(15000);
+  it("el timeout es 10 s desde la ronda 35 (era 15 s desde la ronda 31, que lo subió de 6 s con evidencia viva)", () => {
+    expect(CHAT_LOAD_TIMEOUT_MS).toBe(10000);
   });
 
   it("FAQ no tiene loader propio de chat: el panel es el dock de MainLayout", () => {

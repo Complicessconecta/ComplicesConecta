@@ -14,7 +14,10 @@ import { AnimationSettingsButton } from "@/components/animations/AnimationSettin
 import {
   CHAT_LOAD_TIMEOUT_MS,
   OPEN_INTIMATE_CHAT_EVENT,
+  describeChatLoadError,
+  describeChatWatchdogTimeout,
   loadChatModule,
+  type ChatLoadDiagnosis,
 } from "@/lib/intimateChat";
 import { ChatFab } from "@/components/chat/ChatFab";
 import { HeaderNav } from "@/components/HeaderNav";
@@ -238,7 +241,7 @@ export const MainLayout = () => {
   // paga la descarga en frío del chunk `pages-chat` (1.578 kB).
   // Arrancar la descarga con el layout es lo que la deja caliente a
   // tiempo; el `.catch` es porque `loadChatModule` ahora acota la
-  // espera a 15 s y la precarga en segundo plano no debe dejar un
+  // espera a 10 s (RONDA 35: era 15 s) y la precarga en segundo plano no debe dejar un
   // rechazo sin manejar (la descarga real sigue en curso y el dock
   // la reutiliza al abrirse).
   useEffect(() => {
@@ -660,20 +663,47 @@ const ChatDockLoader = () => (
 interface ChatDockErrorBoundaryProps {
   onRetry: () => void;
   onOpenFullPage: () => void;
+  /** RONDA 35: el boundary avisa a ChatDock de que ya capturó el
+      error, para que el vigilante no pise su diagnóstico con el suyo
+      (residual r34: segunda línea `[ChatDock]` + panel sin motivo). */
+  onCatch?: (error: Error) => void;
+  /** RONDA 35: instante en que empezó el intento (para medir los ms
+      de un error de render, que no lleva tiempo en su mensaje). */
+  attemptStartedAt?: number;
   children: React.ReactNode;
 }
 
 interface ChatDockErrorBoundaryState {
   hasError: boolean;
+  error: Error | null;
 }
 
 // Panel de error de carga del dock: lo usan el boundary (rechazo del
 // lazy) y el vigilante de carga de ChatDock (el lazy nunca se resuelve
 // ni rechaza). Mismo texto y mismos botones en ambos caminos.
+//
+// RONDA 35 (stream A, L35) — diagnóstico VISIBLE: el navegador del
+// dispositivo no tiene consola, así que la línea `[ChatDock]` (motivo
+// + ms) que las rondas 33–34 prepararon nunca llegó al test dirigido.
+// El panel muestra el motivo (`timeout` / `descarga` / `render` /
+// `vigilante`), los ms transcurridos y el mensaje del error
+// subyacente (recortado a 200 caracteres; el mensaje completo queda
+// en la línea `[ChatDock]` de consola). Sin ese diagnóstico, un fallo
+// por timeout, uno por descarga y uno de render se ven idénticos —
+// por eso el dirigido r34 (5/5 a ~15 s) no pudo decidir nada. Cómo
+// leerlo en el próximo dirigido: `timeout, 10000 ms` = el import
+// fresco esperó una descarga que no estaba en el mapa; `descarga,
+// N ms` = el fetch fresco falló; `render, N ms` = el módulo cargó
+// pero el render del chat lanzó (ver el mensaje); `vigilante,
+// 12000 ms` = el import ni resolvió ni rechazó. Un `timeout,
+// 10000 ms` seguido de un Reintentar instantáneo significa que la
+// descarga necesitó poco más de 10 s (evidencia para volver el tope
+// a 15 s).
 const ChatDockLoadError: React.FC<{
   onRetry: () => void;
   onOpenFullPage: () => void;
-}> = ({ onRetry, onOpenFullPage }) => (
+  diagnosis?: ChatLoadDiagnosis | null;
+}> = ({ onRetry, onOpenFullPage, diagnosis }) => (
   <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-100 px-4 text-center dark:bg-black/40">
     <p className="text-sm font-semibold text-slate-900 dark:text-white">
       No se pudo cargar el chat
@@ -681,6 +711,19 @@ const ChatDockLoadError: React.FC<{
     <p className="text-xs text-slate-600 dark:text-white/70">
       Revisa tu conexión e inténtalo de nuevo.
     </p>
+    {diagnosis ? (
+      <div className="w-full rounded-lg bg-slate-200/70 px-3 py-2 text-left dark:bg-white/10">
+        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+          Motivo: {diagnosis.kind}
+          {diagnosis.elapsedMs !== null ? ` · ${diagnosis.elapsedMs} ms` : ""}
+        </p>
+        <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-600 dark:text-white/70">
+          {diagnosis.detail.length > 200
+            ? `${diagnosis.detail.slice(0, 200)}…`
+            : diagnosis.detail}
+        </p>
+      </div>
+    ) : null}
     <div className="flex flex-wrap justify-center gap-2">
       <button
         type="button"
@@ -711,15 +754,19 @@ class ChatDockErrorBoundary extends React.Component<
   ChatDockErrorBoundaryProps,
   ChatDockErrorBoundaryState
 > {
-  state: ChatDockErrorBoundaryState = { hasError: false };
+  state: ChatDockErrorBoundaryState = { hasError: false, error: null };
 
-  static getDerivedStateFromError(): ChatDockErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ChatDockErrorBoundaryState {
+    return {
+      hasError: true,
+      error: error instanceof Error ? error : new Error(String(error)),
+    };
   }
 
   componentDidCatch(error: Error) {
     // Sin logger aquí: MainLayout no lo importa y el error queda en consola.
     console.error("[ChatDock] no se pudo cargar el chat:", error);
+    this.props.onCatch?.(error);
   }
 
   render() {
@@ -728,6 +775,14 @@ class ChatDockErrorBoundary extends React.Component<
         <ChatDockLoadError
           onRetry={this.props.onRetry}
           onOpenFullPage={this.props.onOpenFullPage}
+          diagnosis={
+            this.state.error
+              ? describeChatLoadError(
+                  this.state.error,
+                  this.props.attemptStartedAt,
+                )
+              : null
+          }
         />
       );
     }
@@ -781,16 +836,21 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
   // antes de confirmar, así que el primer render confirmado de la
   // apertura ya usa el lazy nuevo.
   const [wasOpen, setWasOpen] = useState(false);
+  // RONDA 35: instante en que empezó el intento vigente (apertura o
+  // Reintentar): el boundary lo usa para medir los ms de un error de
+  // render, que no lleva tiempo en su mensaje (ver intimateChat).
+  const [attemptStartedAt, setAttemptStartedAt] = useState(() => Date.now());
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     if (isOpen) {
       setChatLazy(() => lazy(loadChatModule));
       setErrorKey((prev) => prev + 1);
+      setAttemptStartedAt(Date.now());
     }
   }
   // RONDA 9 (stream C, punto 5) — VIGILANTE DE CARGA DEL DOCK.
   //
-  // El camino ronda 8 (timeout 15 s en loadChatModule → boundary) cubre
+  // El camino ronda 8 (timeout 10 s en loadChatModule → boundary) cubre
   // el chunk que tarda o rechaza, y el test r9-stream-c lo prueba con
   // el ChatDock real. Pero el test de verificación de la ronda 8 vio el
   // modal quedarse en "Cargando chat…" >10 s / 15 s SIN que el boundary
@@ -801,17 +861,29 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
   // panel de error (Reintentar / Abrir en página completa) aunque el
   // boundary no se haya disparado. `loadedRef` lo desarma en cuanto el
   // chat monta (ChatReadyNotifier); al reintentar (errorKey) se rearma.
+  // RONDA 35: el vigilante NO pisa el diagnóstico del boundary — si el
+  // boundary ya capturó el error (timeout/descarga/render, con motivo
+  // + ms + mensaje), el temporizador sigue corriendo pero al vencer no
+  // registra segunda línea `[ChatDock]` ni sustituye el panel: el
+  // diagnóstico que manda es el del intento, no el del vigilante.
+  // `boundaryErrorRef` lo pone el boundary vía `onCatch` y se resetea
+  // con cada apertura/reintento, junto con `loadedRef`.
   const loadedRef = useRef(false);
+  const boundaryErrorRef = useRef(false);
   const [loadTimedOut, setLoadTimedOut] = useState(false);
   const handleChatReady = useCallback(() => {
     loadedRef.current = true;
   }, []);
+  const handleBoundaryCatch = useCallback(() => {
+    boundaryErrorRef.current = true;
+  }, []);
   useEffect(() => {
     if (!isOpen) return;
     loadedRef.current = false;
+    boundaryErrorRef.current = false;
     setLoadTimedOut(false);
     const timer = setTimeout(() => {
-      if (!loadedRef.current) {
+      if (!loadedRef.current && !boundaryErrorRef.current) {
         console.error(
           "[ChatDock] el chat no montó en",
           `${CHAT_LOAD_TIMEOUT_MS + 2000} ms; mostrando salida de error`,
@@ -824,6 +896,7 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
   const handleRetry = () => {
     setChatLazy(() => lazy(loadChatModule));
     setErrorKey((prev) => prev + 1);
+    setAttemptStartedAt(Date.now());
   };
   // Ronda 8 (punto 5): la página /chat-intimo monta el MISMO chat a
   // pantalla completa; al navegar, el efecto de MainLayout cierra el
@@ -869,6 +942,9 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
               <ChatDockLoadError
                 onRetry={handleRetry}
                 onOpenFullPage={handleOpenFullPage}
+                diagnosis={describeChatWatchdogTimeout(
+                  CHAT_LOAD_TIMEOUT_MS + 2000,
+                )}
               />
             ) : (
               <Suspense fallback={<ChatDockLoader />}>
@@ -878,6 +954,8 @@ const ChatDock: React.FC<ChatDockProps> = ({ isOpen, onClose }) => {
                   key={errorKey}
                   onRetry={handleRetry}
                   onOpenFullPage={handleOpenFullPage}
+                  onCatch={handleBoundaryCatch}
+                  attemptStartedAt={attemptStartedAt}
                 >
                   <ChatReadyNotifier onReady={handleChatReady}>
                     <ChatLazy embedded />

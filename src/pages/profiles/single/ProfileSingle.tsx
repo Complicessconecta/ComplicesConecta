@@ -2459,6 +2459,9 @@ const ProfileSingle: FC = () => {
               // acceso concedido (24 h).
               galleryViewerId={user?.id ?? ""}
               galleryOwnerId={profile?.id ?? ""}
+              // Ronda 35 (stream C, G2-b): modo demo de la solicitud
+              // que envía la baldosa "Click para solicitar".
+              galleryIsDemo={singleIsDemo}
             />
           </div>
 

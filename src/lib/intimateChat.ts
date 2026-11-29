@@ -45,12 +45,12 @@ export function openIntimateChat(): void {
  * del evento ni del boundary: es chunk frío + espera sin cota.
  *
  * El arreglo (las tres piezas van juntas):
- * 1. Esta función acota la espera a 15 s: si el chunk no llega, el
+ * 1. Esta función acota la espera a 10 s: si el chunk no llega, el
  *    error sube al boundary del dock / de /chat-intimo, que ofrece
  *    "Reintentar" (para entonces la descarga en segundo plano suele
  *    haber terminado y resuelve al instante) y "Abrir en página
  *    completa" (/chat-intimo, mismo chunk ya caliente). El spinner ya
- *    no puede pasar de ~15 s.
+ *    no puede pasar de ~10 s.
  *    RONDA 31: el tope era 6 s y el test dirigido 2026-11-28
  *    13:42–13:54 CST lo cruzó dos veces seguidas (apertura +
  *    Reintentar, mismo error). Medido en el build real, la carga en
@@ -67,18 +67,36 @@ export function openIntimateChat(): void {
  *    a 15 s, el mismo de los ImperativeLazyRoute de /feed, /profiles y
  *    /ai-help: un chunk lento-pero-sano ya no muestra el error, y
  *    un fallo genuino sigue rechazando (el panel no se esconde).
+ *    RONDA 35: el tope baja de 15 s a 10 s (decisión de Wacko,
+ *    refinamiento 2026-11-29 — fallar rápido con Reintentar es mejor
+ *    UX que un spinner de 15 s; nadie espera 20–25 s para abrir un
+ *    chat). Evidencia: `pages-chat` mide 90.250 B (gzip ~24 kB, build
+ *    r34) y TODAS las cargas legítimas observadas en los dirigidos
+ *    son instantáneas–~2 s (nube, /chat-intimo, dock caliente; /feed
+ *    4,4 kB en ~2 s en la misma sesión lenta, r32); NINGÚN dirigido
+ *    mostró una descarga legítima completando en la ventana 10–15 s
+ *    — todos los fallos son stalls (la misma descarga tarda ~50 s de
+ *    pared, r31/r32) o rechazos rápidos (5–10 s, P-28). El tope NO es
+ *    el fix (excederlo ya es FAIL en el dirigido); es solo el tope de
+ *    espera. El diagnóstico visible del panel (`describeChatLoadError`,
+ *    abajo) es lo que mide este número en vivo: si el próximo dirigido
+ *    muestra "timeout, 10000 ms" seguido de un Reintentar instantáneo,
+ *    la descarga necesitó poco más de 10 s y el tope vuelve a 15 s.
+ *    Las páginas completas (ImperativeLazyRoute) quedan en 15 s: usan
+ *    su propia constante (`IMPERATIVE_LAZY_CHUNK_TIMEOUT_MS`) y no se
+ *    tocan.
  * 2. MainLayout precarga el chunk AL MONTAR, no a los 2 s ni en idle:
  *    en cuanto entra a cualquier página, la descarga ya corre y el
  *    dock la encuentra caliente.
  * 3. RONDA 33 (stream D): UN reintento ante rechazo del import,
- *    dentro del mismo tope de 15 s (ver loadChatModule): el mismo que
+ *    dentro del mismo tope de 10 s (ver loadChatModule): el mismo que
  *    el loader de ruta lazyWithDefault. El de la ronda 7 solo cubría
  *    el rechazo y alargaba el stall porque NO tenía tope; este no
- *    alarga nada (la carrera sigue siendo de 15 s) y el reintento
+ *    alarga nada (la carrera sigue siendo de 10 s) y el reintento
  *    manual sigue siendo el botón del boundary, que recrea el lazy
  *    (ver ChatIntimo / ChatDock).
  */
-export const CHAT_LOAD_TIMEOUT_MS = 15000;
+export const CHAT_LOAD_TIMEOUT_MS = 10000;
 
 type ChatModule = {
   default: ComponentType<{ embedded?: boolean }>;
@@ -116,8 +134,8 @@ export async function loadChatModule(): Promise<ChatModule> {
     // import y el dock mostraba el error al instante, mientras la
     // ruta lo enmascaraba con su reintento automático (P-28: el dock
     // falla en 5-10 s y /chat-intimo carga al instante). El reintento
-    // va DENTRO del mismo tope de 15 s (la carrera no se alarga: el
-    // spinner sigue sin poder pasar de ~15 s): si el primer import
+    // va DENTRO del mismo tope de 10 s (la carrera no se alarga: el
+    // spinner sigue sin poder pasar de ~10 s): si el primer import
     // sigue pendiente, el segundo lo comparte (dedup nativo del
     // navegador, sin descarga extra); si ya rechazó, el mapa de
     // módulos quedó limpio y el segundo import es una descarga fresca.
@@ -127,7 +145,7 @@ export async function loadChatModule(): Promise<ChatModule> {
     return await Promise.race([attempt, timeout]);
   } catch (error) {
     // RONDA 34: el error lleva el motivo y el tiempo del intento —
-    // `timeout` (la carrera agotó los 15 s contra una descarga
+    // `timeout` (la carrera agotó los 10 s contra una descarga
     // pendiente) o `descarga` (el `import()` rechazó) — con los ms
     // desde que empezó el intento. El mensaje original se conserva
     // íntegro detrás, así que las aserciones existentes sobre él
@@ -148,4 +166,82 @@ export async function loadChatModule(): Promise<ChatModule> {
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+/**
+ * RONDA 35 (stream A, L35) — diagnóstico del intento fallido, para
+ * mostrarlo VISIBLE en el panel de error del dock.
+ *
+ * El navegador del dispositivo no tiene consola: la línea `[ChatDock]`
+ * (motivo + ms) que las rondas 33–34 prepararon nunca llegó al test
+ * dirigido. El panel de error del dock es el único sitio que el
+ * tester SÍ ve, así que el diagnóstico vive ahí: motivo + ms +
+ * mensaje del error subyacente.
+ *
+ * `kind`:
+ * - `timeout`: la carrera agotó el tope contra una descarga pendiente
+ *   (el import fresco esperó una descarga que no estaba en el mapa).
+ * - `descarga`: el `import()` rechazó (el fetch fresco falló).
+ * - `render`: el error NO viene del import del dock — el módulo cargó
+ *   (o el fallo está en el render del chat); el `detail` trae el
+ *   mensaje crudo, que es lo que decide entre un throw de render y
+ *   un fallo de un chunk anidado.
+ * - `vigilante`: el vigilante de ChatDock (ver MainLayout) disparó
+ *   porque el chat no montó en el tope + 2 s: el import ni resolvió
+ *   ni rechazó (ver `describeChatWatchdogTimeout`).
+ *
+ * `elapsedMs` sale del mensaje envuelto para `timeout`/`descarga`
+ * (el loader ya lo midió); para `render` se mide desde
+ * `attemptStartedAtMs` (el instante en que se abrió el intento) si
+ * se pasa, o queda en `null`.
+ */
+export type ChatLoadDiagnosisKind =
+  "timeout" | "descarga" | "render" | "vigilante";
+
+export interface ChatLoadDiagnosis {
+  kind: ChatLoadDiagnosisKind;
+  /** ms desde que empezó el intento; null si no se pudo medir. */
+  elapsedMs: number | null;
+  /** Mensaje del error subyacente, sin truncar (el panel lo recorta al mostrar). */
+  detail: string;
+}
+
+const CHAT_CHUNK_ERROR_PATTERN =
+  /^Chat chunk \((timeout|descarga), (\d+) ms\): ([\s\S]*)$/;
+
+export function describeChatLoadError(
+  error: unknown,
+  attemptStartedAtMs?: number,
+): ChatLoadDiagnosis {
+  const raw = error instanceof Error ? error.message : String(error);
+  const match = CHAT_CHUNK_ERROR_PATTERN.exec(raw);
+  if (match) {
+    return {
+      kind: match[1] as "timeout" | "descarga",
+      elapsedMs: Number(match[2]),
+      // El grupo 3 existe si el regex casó (es el resto del mensaje);
+      // el `?? raw` es solo para el type-check (índice posiblemente
+      // indefinido con `noUncheckedIndexedAccess`).
+      detail: match[3] ?? raw,
+    };
+  }
+  return {
+    kind: "render",
+    elapsedMs:
+      typeof attemptStartedAtMs === "number"
+        ? Math.max(0, Date.now() - attemptStartedAtMs)
+        : null,
+    detail: raw,
+  };
+}
+
+/** Diagnóstico del camino del vigilante: sin error capturado, solo el tiempo. */
+export function describeChatWatchdogTimeout(
+  elapsedMs: number,
+): ChatLoadDiagnosis {
+  return {
+    kind: "vigilante",
+    elapsedMs,
+    detail: `El chat no montó en ${elapsedMs} ms: el import ni resolvió ni rechazó.`,
+  };
 }

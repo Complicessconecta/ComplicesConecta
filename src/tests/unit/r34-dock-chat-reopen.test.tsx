@@ -226,13 +226,13 @@ describe("R34-A: el error del intento lleva motivo + tiempo (evidencia [ChatDock
     vi.doUnmock("@/pages/Chat");
   });
 
-  it("un tope agotado lleva (timeout, 15000 ms) en el mensaje", async () => {
+  it("un tope agotado lleva (timeout, 10000 ms) en el mensaje (RONDA 35: el tope bajó de 15 s a 10 s)", async () => {
     vi.useFakeTimers();
     const { loadChatModule } = await loadWithMockedChat(
       () => new Promise(() => {}),
     );
     const assertion = expect(loadChatModule()).rejects.toThrow(
-      /Chat chunk \(timeout, 15000 ms\): Chat chunk timeout/,
+      /Chat chunk \(timeout, 10000 ms\): Chat chunk timeout/,
     );
     await vi.advanceTimersByTimeAsync(CHAT_LOAD_TIMEOUT_MS);
     await assertion;
@@ -261,7 +261,7 @@ describe("R34-A: el error del intento lleva motivo + tiempo (evidencia [ChatDock
     // El comentario obsoleto ("acota la espera a 6 s") está corregido.
     expect(mainLayout).not.toContain("espera a 6 s");
     expect(mainLayout).not.toContain("timeout 6 s en loadChatModule");
-    expect(mainLayout).toContain("espera a 15 s");
+    expect(mainLayout).toContain("espera a 10 s");
     // (a) Cada apertura recrea el lazy (no solo Reintentar).
     expect(mainLayout).toContain("if (isOpen !== wasOpen)");
     expect(mainLayout).toContain("setChatLazy(() => lazy(loadChatModule))");

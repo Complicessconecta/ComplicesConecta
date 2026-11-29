@@ -69,11 +69,26 @@ export default function ProjectInfo() {
           </div>
 
           {/* Tabs */}
+          {/* RONDA 35 (P-41): la pestaña activa NO lleva `text-white`.
+              Es un `Button` con `variant="default"` (`bg-primary
+              text-primary-foreground`) y en `.dark` `--primary` es
+              casi blanco con `--primary-foreground` oscuro: el par
+              del tema ES legible, pero el `text-white` forzado lo
+              rompía (píldora blanca + texto blanco en oscuro). En
+              claro `--primary` es rosa con foreground blanco, así
+              que ahí no se notaba. La activa usa
+              `text-primary-foreground` (en claro queda idéntica:
+              píldora rosa + texto blanco); las inactivas conservan
+              `text-white` (fantasma sobre la página morada fija). */}
           <div className="flex gap-2 mb-6 flex-wrap">
             <Button
               variant={activeTab === "readme" ? "default" : "ghost"}
               onClick={() => setActiveTab("readme")}
-              className="text-white"
+              className={
+                activeTab === "readme"
+                  ? "text-primary-foreground"
+                  : "text-white"
+              }
             >
               <FileText className="h-4 w-4 mr-2" />
               README
@@ -81,7 +96,11 @@ export default function ProjectInfo() {
             <Button
               variant={activeTab === "releases" ? "default" : "ghost"}
               onClick={() => setActiveTab("releases")}
-              className="text-white"
+              className={
+                activeTab === "releases"
+                  ? "text-primary-foreground"
+                  : "text-white"
+              }
             >
               <GitBranch className="h-4 w-4 mr-2" />
               Notas de Versión
@@ -89,7 +108,11 @@ export default function ProjectInfo() {
             <Button
               variant={activeTab === "moderators" ? "default" : "ghost"}
               onClick={() => setActiveTab("moderators")}
-              className="text-white"
+              className={
+                activeTab === "moderators"
+                  ? "text-primary-foreground"
+                  : "text-white"
+              }
             >
               <Shield className="h-4 w-4 mr-2" />
               Moderadores
@@ -124,8 +147,8 @@ export default function ProjectInfo() {
                   </div>
 
                   <blockquote className="border-l-4 border-purple-500 pl-4 italic text-xl text-white/90 mb-8">
-                    La plataforma de intercambio de parejas ms exclusiva y
-                    segura de Mxico +18
+                    La plataforma de intercambio de parejas más exclusiva y
+                    segura de México +18
                   </blockquote>
 
                   <h2 className="text-2xl font-bold text-white mb-4">
@@ -149,13 +172,13 @@ export default function ProjectInfo() {
                   <ul className="text-white/90 mb-4 space-y-2">
                     <li>
                       {" "}
-                      Algoritmo basado en Big Five + traits especficos swinger
+                      Algoritmo basado en Big Five + traits específicos swinger
                     </li>
                     <li>
                       {" "}
                       Scoring de compatibilidad con análisis multifactorial
                     </li>
-                    <li> Geolocalizacin avanzada con frmula de Haversine</li>
+                    <li> Geolocalización avanzada con fórmula de Haversine</li>
                     <li> Filtros por proximidad y preferencias</li>
                     <li> Matches mutuos y notificaciones en tiempo real</li>
                   </ul>
@@ -188,13 +211,13 @@ export default function ProjectInfo() {
                       <div className="text-2xl font-bold text-purple-400">
                         122
                       </div>
-                      <div className="text-white/70">Polticas RLS</div>
+                      <div className="text-white/70">Políticas RLS</div>
                     </div>
                     <div className="bg-white/5 rounded-lg p-4">
                       <div className="text-2xl font-bold text-blue-400">
                         209
                       </div>
-                      <div className="text-white/70">ndices Optimizados</div>
+                      <div className="text-white/70">Índices Optimizados</div>
                     </div>
                     <div className="bg-white/5 rounded-lg p-4">
                       <div className="text-2xl font-bold text-green-400">
@@ -226,45 +249,45 @@ export default function ProjectInfo() {
                     v3.5.0 - Features Innovadoras + Neo4j (Actual)
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
-                    <li> ? Verificador IA de Consentimiento en Chats</li>
-                    <li> ? Galerías NFT-Verificadas con GTK</li>
-                    <li> ? Matching Predictivo con Graphs Sociales (Neo4j)</li>
-                    <li> ? Eventos Virtuales Sostenibles con Tokens</li>
-                    <li> ? Neo4j Graph Database 100% operativo</li>
-                    <li> ? Documentacin consolidada y actualizada</li>
-                    <li> ? Gua de instalacin completa</li>
-                    <li> ? 107 tablas + 122 políticas RLS</li>
+                    <li> 🤖 Verificador IA de Consentimiento en Chats</li>
+                    <li> 🖼️ Galerías NFT-Verificadas con GTK</li>
+                    <li> 🎯 Matching Predictivo con Graphs Sociales (Neo4j)</li>
+                    <li> 🌱 Eventos Virtuales Sostenibles con Tokens</li>
+                    <li> ✅ Neo4j Graph Database 100% operativo</li>
+                    <li> 📚 Documentación consolidada y actualizada</li>
+                    <li> 📖 Guía de instalación completa</li>
+                    <li> 🗄️ 107 tablas + 122 políticas RLS</li>
                   </ul>
 
                   <h2 className="text-2xl font-bold text-blue-400 mb-4">
                     v3.2.0 - Sistema de Matching IA
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
-                    <li> ?? Algoritmo de matching con IA</li>
-                    <li> ?? Geolocalizacin avanzada</li>
-                    <li> ?? Chat en tiempo real</li>
-                    <li> ?? Video chat P2P</li>
-                    <li> ?? Sistema de notificaciones</li>
+                    <li> 🤖 Algoritmo de matching con IA</li>
+                    <li> 📍 Geolocalización avanzada</li>
+                    <li> 💬 Chat en tiempo real</li>
+                    <li> 📹 Video chat P2P</li>
+                    <li> 🔔 Sistema de notificaciones</li>
                   </ul>
 
                   <h2 className="text-2xl font-bold text-purple-400 mb-4">
                     v3.1.0 - Perfiles Avanzados
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
-                    <li> ?? Perfiles de pareja completos</li>
-                    <li> ??? Galerías públicas y privadas</li>
-                    <li> ?? Sistema de verificación</li>
-                    <li> ?? Eventos y experiencias</li>
+                    <li> 👥 Perfiles de pareja completos</li>
+                    <li> 📸 Galerías públicas y privadas</li>
+                    <li> ✅ Sistema de verificación</li>
+                    <li> 🎉 Eventos y experiencias</li>
                   </ul>
 
                   <h2 className="text-2xl font-bold text-orange-400 mb-4">
                     v3.0.0 - Arquitectura Moderna
                   </h2>
                   <ul className="text-white/90 mb-6 space-y-2">
-                    <li> ?? Migracin a React 18</li>
-                    <li> ?? Nuevo diseo con Tailwind CSS</li>
-                    <li> ??? Integración con Supabase</li>
-                    <li> ?? PWA y capacidades nativas</li>
+                    <li> ⚛️ Migración a React 18</li>
+                    <li> 🎨 Nuevo diseño con Tailwind CSS</li>
+                    <li> 🔗 Integración con Supabase</li>
+                    <li> 📱 PWA y capacidades nativas</li>
                   </ul>
                 </div>
               ) : (
@@ -414,7 +437,7 @@ export default function ProjectInfo() {
                   APK Android
                 </h3>
                 <p className="text-green-200 text-sm mb-4">
-                  Descarga la aplicacin para Android
+                  Descarga la aplicación para Android
                 </p>
                 <Button
                   onClick={() =>
@@ -436,7 +459,7 @@ export default function ProjectInfo() {
                   Soporte
                 </h3>
                 <p className="text-purple-200 text-sm mb-4">
-                  Obten ayuda y reporta problemas
+                  Obtén ayuda y reporta problemas
                 </p>
                 <Button
                   onClick={() => navigate("/support")}
@@ -508,7 +531,7 @@ const ModeratorApplicationModal = () => {
         correo: formData.correo,
       });
 
-      // Simular envo de solicitud (sin usar Supabase por ahora)
+      // Simular envío de solicitud (sin usar Supabase por ahora)
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
       logger.info("✅ Solicitud de moderador enviada exitosamente (simulado)");

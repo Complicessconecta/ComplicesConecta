@@ -28,7 +28,7 @@ import {
   AnonymousOwnGalleryAccess,
   PhotoAccessCountdown,
 } from "@/components/profiles/shared/PhotoAccessCountdown";
-import { canonicalDemoOwnerId } from "@/lib/friends";
+import { canonicalDemoOwnerId, sendPhotoAccessRequest } from "@/lib/friends";
 import {
   useSmartMatching,
   type UserProfile,
@@ -183,6 +183,13 @@ interface ProfileContentProps {
    */
   galleryViewerId?: string | undefined;
   galleryOwnerId?: string | undefined;
+  /**
+   * Ronda 35 (stream C, G2-b): modo demo de la solicitud que envía
+   * la baldosa "Click para solicitar" (misma bandera que recibe
+   * PhotoAccessRequestButton en la página que monta este contenido).
+   * Sin ella, la solicitud caería en la rama real de Supabase.
+   */
+  galleryIsDemo?: boolean;
 }
 
 export const ProfileContent: React.FC<ProfileContentProps> = ({
@@ -196,10 +203,53 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   isAnonymous = false,
   galleryViewerId,
   galleryOwnerId,
+  galleryIsDemo = false,
 }) => {
   const navigate = useNavigate();
   const { user, profile, isAuthenticated } = useAuth();
   const currentUserId = user?.id ?? profile?.id ?? "current-user";
+
+  // Ronda 35 (stream C, G2-b): la baldosa "Click para solicitar"
+  // de la galería privada SOLO disparaba un toast de aviso
+  // ("Contenido privado / Solicita acceso...") y nunca enviaba la
+  // solicitud que su etiqueta promete — en vivo se ve como un clic
+  // que no hace nada: el toast dura 3,5 s arriba mientras se mira
+  // la foto, y la galería no cambia en nada (ni solicitud guardada,
+  // ni estado). Ahora el clic SOLICITA de verdad por el mismo
+  // mecanismo que PhotoAccessRequestButton (sendPhotoAccessRequest):
+  // en éxito, toast "Solicitud de fotos enviada" y el botón de
+  // solicitud de la página cambia solo a su píldora de enviada
+  // (writeLocalRequests dispara FRIEND_REQUESTS_CHANGED_EVENT y el
+  // botón re-lee). Sin dueño conocido (la página no pasó
+  // galleryOwnerId) o siendo el propio dueño, se conserva el aviso
+  // de antes: no se puede pedir acceso sin saber a quién.
+  const handleRequestPrivatePhotos = async () => {
+    const viewerId = galleryViewerId ?? currentUserId;
+    if (!galleryOwnerId || viewerId === galleryOwnerId) {
+      toast({
+        title: "Contenido privado",
+        description: "Solicita acceso para ver fotos privadas",
+      });
+      return;
+    }
+    const result = await sendPhotoAccessRequest(
+      viewerId,
+      galleryOwnerId,
+      undefined,
+      galleryIsDemo,
+    );
+    if (result.ok) {
+      toast({
+        title: "Solicitud de fotos enviada",
+        description: "Tu solicitud quedó registrada como pendiente.",
+      });
+    } else {
+      toast({
+        title: "No se pudo enviar la solicitud",
+        description: result.error ?? "Inténtalo de nuevo.",
+      });
+    }
+  };
 
   // Ronda 11 (stream A, 1f): la cuenta atrás del acceso concedido a
   // la galería limitada vive en PhotoAccessCountdown (tick de 1 s,
@@ -758,12 +808,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div
                     className="aspect-square rounded-lg overflow-hidden relative cursor-pointer"
-                    onClick={() =>
-                      toast({
-                        title: "Contenido privado",
-                        description: "Solicita acceso para ver fotos privadas",
-                      })
-                    }
+                    onClick={() => void handleRequestPrivatePhotos()}
                   >
                     <img
                       src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=400&h=400&fit=crop"
@@ -779,12 +824,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
                   </div>
                   <div
                     className="aspect-square rounded-lg overflow-hidden relative cursor-pointer"
-                    onClick={() =>
-                      toast({
-                        title: "Contenido privado",
-                        description: "Solicita acceso para ver fotos privadas",
-                      })
-                    }
+                    onClick={() => void handleRequestPrivatePhotos()}
                   >
                     <img
                       src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=400&fit=crop"
@@ -797,12 +837,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
                   </div>
                   <div
                     className="aspect-square rounded-lg overflow-hidden relative cursor-pointer"
-                    onClick={() =>
-                      toast({
-                        title: "Contenido privado",
-                        description: "Solicita acceso para ver fotos privadas",
-                      })
-                    }
+                    onClick={() => void handleRequestPrivatePhotos()}
                   >
                     <img
                       src="https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=400&h=400&fit=crop"

@@ -2493,6 +2493,12 @@ function ProfileCouple() {
                 onDeletePost={_handleDeletePost}
                 onCommentPost={_handleCommentPost}
                 showExamplePost={false}
+                // Ronda 35 (stream C, G2-b): quién pide y de quién son
+                // las fotos, para que la baldosa "Click para solicitar"
+                // de la galería privada envíe la solicitud de verdad.
+                galleryViewerId={user?.id ?? ""}
+                galleryOwnerId={profile?.id ?? ""}
+                galleryIsDemo={isDemoMode}
               />
             </div>
 

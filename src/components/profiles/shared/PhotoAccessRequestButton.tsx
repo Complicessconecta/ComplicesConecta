@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { Camera, ImagePlus } from "lucide-react";
+import { toast } from "@/hooks/useToast";
 import {
   getPhotoAccessStatusSync,
   sendPhotoAccessRequest,
@@ -100,6 +101,20 @@ export function PhotoAccessRequestButton({
     }
     setSent(true);
     setStoredStatus("pending");
+    // Ronda 35 (stream C, G2-a): el toast vive AQUÍ, no en el
+    // `onSent` del padre. El fix r32 lo puso solo en el `onSent` de
+    // Chat, así que en el perfil (ProfileDetail / ProfileSingle /
+    // ProfileCouple, que montan el botón SIN `onSent`) el botón
+    // cambiaba a "Solicitud de fotos enviada" sin ningún toast
+    // (observación del dirigido r34 en el perfil de Ana). Con el
+    // toast en el botón, las 4 superficies lo muestran; el `onSent`
+    // del padre sigue existiendo para su estado propio (la píldora
+    // de Chat), pero ya no duplica el toast. Solo corre tras
+    // `result.ok`, así que el toast es solo de éxito.
+    toast({
+      title: "Solicitud de fotos enviada",
+      description: "Tu solicitud quedó registrada como pendiente.",
+    });
     onSent?.();
   };
 

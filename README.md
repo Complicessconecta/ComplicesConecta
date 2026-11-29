@@ -12,6 +12,15 @@ Este repositorio es un "laboratorio vivo" donde experimento con tecnologías com
 
                   📅  Noviembre del 2026
 
+## 📅 Actualización 29 de Noviembre, 2026 - 11:40
+
+**Bug de club P-64 (reintento; Wacko lo reportó 10:22–10:24 CST desde su Xiaomi 17T Pro en el deployment `qhwupj6by` como pareja demo Carmen & Roberto; primer intento BLOQUEADO 10:47 CST por aviso de riesgo de ejecución del runtime en el worktree `cc-club-sesion`; reintento AUTORIZADO por Wacko 10:50 CST en worktree nuevo `cc-club-sesion-2`, sin que el aviso reapareciera; rama remota `fix/club-sesion-demo-2026-11-29` ya creada @ `098dfe7f`, reutilizada):**
+
+- ✅ Causa: `/clubs/demo` inicializaba `showAdminPanel` desde la marca persistida `demo_club_admin` (localStorage) — un solo toque a "Panel Admin" hacía que TODA visita posterior abriera directo en la rama admin, sin indicar sesión persistida. La vista leía la sesión del club, nunca la del perfil demo.
+- ✅ Fix: el admin es solo de la visita actual — `showAdminPanel` inicializa en `false` siempre, la marca ya no se lee ni se escribe en `ClubsDemo.tsx` (queda como limpieza defensiva de marcas heredadas); la entrada explícita vive en la sección de administración (tarjeta "Clubs" en el Resumen de `/admin/dashboard`, botón "Vista previa del panel del club demo" → `/clubs/demo` con pase `{ enterAdmin: true }`, consumido al montar); la cabecera pública ya no ofrece "Panel Admin" a visitantes; el botón de salida se renombra "Salir del panel del club"; `Clubs.tsx` exige `isAdminUser` también para la rama demo del `<ClubProfileAdmin>` (antes incondicional).
+- ✅ Verificación en verde: FAIL-before 20/20; fix-verify 36/36; vecinos 82/82; tsc raíz 8 (conjunto idéntico al baseline), CI 0; lint 0 errores (5 warnings); Prettier limpio en los 9 tocados; build 0 (pages-chat 79,281 B = baseline de master); boot 7/7; vitest FULL 3 trozos ×2: 932 → 904/7/21 y 905/6/21 (difieren solo por el flake conocido de NFTMintButton "renders correctly"; 6 estables = conjunto conocido; +9 tests nuevos P-64.1–P-64.9, 0 regresiones). CHANGELOG v3.9.47 (colisión: la cadena r38/r39b ya usa v3.9.47 en su línea — resolver cuando llegue a master). Corrección de datos: los informes previos citan líneas de una versión pre-purga; las reales en master `098dfe7f` están en `~/workspace/club-sesion-2/report.md` §2.
+- ⏳ PR nuevo base master (rama `fix/club-sesion-demo-2026-11-29`) — NO FUSIONAR antes del dirigido en vivo (protocolo §8 del informe `~/workspace/club-sesion/report.md`: /clubs/demo abre en público en visita fresca; entrar por el botón de /admin/dashboard; al recargar vuelve a público; sin botón Panel Admin para visitantes; "Salir del panel del club" aclarado).
+
 ## 📅 Actualización 29 de Noviembre, 2026 - 07:08
 
 **Purga de gemelos (Wacko autorizó el inicio 05:55 — "Ok iniciemos"; back de seguridad `bck-laboratorio-2` == master `6dd6d38`, verificado; rama `cleanup/purga-gemelos-2026-11-29`; 3 streams + integración del coordinador, sin push ni PR por el coordinador):**

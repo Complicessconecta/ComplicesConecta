@@ -25,6 +25,13 @@ interface PhotoAccessRequestButtonProps {
   profileId: string;
   profileName: string;
   viewerId: string;
+  /**
+   * Ronda 38 (stream A, P-44): nombre visible del remitente, para la
+   * notificación real al destinatario (`sendPhotoAccessRequest`,
+   * camino real). Sin él, el aviso dice "Alguien". En demo no se
+   * usa (la notificación demo lleva el nombre del dueño).
+   */
+  viewerName?: string;
   isOwnProfile: boolean;
   isDemo?: boolean;
   className?: string;
@@ -41,6 +48,7 @@ export function PhotoAccessRequestButton({
   profileId,
   profileName,
   viewerId,
+  viewerName,
   isOwnProfile,
   isDemo = false,
   className = "",
@@ -89,6 +97,7 @@ export function PhotoAccessRequestButton({
       profileId,
       undefined,
       isDemo,
+      viewerName ? { viewerName } : undefined,
     );
     setBusy(false);
     if (!result.ok) {
@@ -96,7 +105,19 @@ export function PhotoAccessRequestButton({
       // el estado guardado para que el botón desaparezca en vez de
       // quedarse ofreciendo pedir lo que ya se tiene.
       setStoredStatus(getPhotoAccessStatusSync(viewerId, profileId));
-      window.alert(result.error ?? "No se pudo enviar la solicitud");
+      // Ronda 38 (stream A, P-44): el rechazo se avisaba con el
+      // diálogo nativo del navegador — en varias webviews móviles
+      // ese diálogo se descarta solo o ni se muestra (misma familia
+      // que el `window.confirm` abandonado en r11), así que un toque
+      // rechazado (p. ej. doble toque: la segunda llamada cae en la
+      // guarda de duplicado) dejaba píldora + silencio, el síntoma
+      // exacto del dirigido. Mismo patrón que la baldosa (r36-B):
+      // toast con el motivo, 6000 ms.
+      toast({
+        title: "No se pudo enviar la solicitud",
+        description: result.error ?? "Inténtalo de nuevo.",
+        duration: 6000,
+      });
       return;
     }
     setSent(true);

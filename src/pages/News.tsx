@@ -92,12 +92,12 @@ const News: FC = () => {
       type: "major",
       icon: <TrendingUp className="h-6 w-6" />,
       highlights: [
-        "ML-Powered Compatibility Scoring - Modelo 400K parmetros con PyTorch/TensorFlow.js",
+        "ML-Powered Compatibility Scoring - Modelo 400K parámetros con PyTorch/TensorFlow.js",
         "Chat Summaries ML - GPT-4, BART (HuggingFace gratis), Fallback sin ML",
         "Google S2 Geosharding implementado - Cell ID generation (niveles 10-20)",
         "Database Migration - s2_cell_id y s2_level agregados a profiles",
         "Backfill Script preparado - Batch processing (100 perfiles/vez)",
-        "Mejoras de performance esperadas: 50-100x ms rpido en queries geogrficas",
+        "Mejoras de performance esperadas: 50-100x más rápido en queries geográficas",
         "AI Model Metrics - Seguimiento completo de predicciones ML",
       ],
       color: "from-blue-500 to-cyan-600",
@@ -121,7 +121,7 @@ const News: FC = () => {
         "Sistema de Webhooks - Slack, Discord, Custom con rate limiting",
         "Integración Sentry completa - Error tracking + Source maps + Session Replay",
         "New Relic APM - Infrastructure + Browser agent integrado",
-        "Moderation Metrics - 7 KPIs completos con grficos de distribución",
+        "Moderation Metrics - 7 KPIs completos con gráficos de distribución",
       ],
       color: "from-green-500 to-emerald-600",
       stats: {
@@ -148,26 +148,26 @@ const News: FC = () => {
     {
       version: "v3.0.0",
       date: "21 Sep 2025",
-      title: "Sistema de Temas y Optimizacin Android",
+      title: "Sistema de Temas y Optimización Android",
       type: "major",
       icon: <Palette className="h-6 w-6" />,
       highlights: [
-        "5 temas nicos personalizables (Light, Dark, Elegant, Modern, Vibrant)",
-        "Seleccin de tema durante registro con modal interactivo",
-        "Optimizacin completa para Android con Material Design",
-        "LazyImageLoader con deteccin WebP/AVIF",
-        "Reduccin 30% en tiempo de carga inicial",
+        "5 temas únicos personalizables (Light, Dark, Elegant, Modern, Vibrant)",
+        "Selección de tema durante registro con modal interactivo",
+        "Optimización completa para Android con Material Design",
+        "LazyImageLoader con detección WebP/AVIF",
+        "Reducción 30% en tiempo de carga inicial",
       ],
       color: "from-purple-500 to-fuchsia-600",
     },
     {
       version: "v2.1.8",
       date: "14 Ene 2025",
-      title: "Geolocalizacin y Matches Inteligentes",
+      title: "Geolocalización y Matches Inteligentes",
       type: "major",
       icon: <Users className="h-6 w-6" />,
       highlights: [
-        "Sistema de geolocalizacin con frmula de Haversine",
+        "Sistema de geolocalización con fórmula de Haversine",
         "Filtros por proximidad: 'Muy cerca' (=5km), 'En tu zona' (=15km)",
         "Algoritmo de compatibilidad con scoring inteligente",
         "Chat en tiempo real optimizado con Supabase Realtime",
@@ -178,7 +178,7 @@ const News: FC = () => {
     {
       version: "v2.1.0 - v2.1.7",
       date: "11-13 Ene 2025",
-      title: "Consolidacin y Estabilidad",
+      title: "Consolidación y Estabilidad",
       type: "minor",
       icon: <Shield className="h-6 w-6" />,
       highlights: [
@@ -210,13 +210,13 @@ const News: FC = () => {
   const getTypeColor = (type: string) => {
     switch (type) {
       case "major":
-        return "bg-linear-to-r from-green-500/20 to-emerald-500/20 text-green-300 border-green-400/30";
+        return "bg-linear-to-r from-green-500/50 to-emerald-500/50 text-green-100 border-green-300/60";
       case "minor":
-        return "bg-linear-to-r from-blue-500/20 to-cyan-500/20 text-blue-300 border-blue-400/30";
+        return "bg-linear-to-r from-blue-500/50 to-cyan-500/50 text-blue-100 border-blue-300/60";
       case "foundation":
-        return "bg-linear-to-r from-purple-500/20 to-fuchsia-500/20 text-purple-300 border-purple-400/30";
+        return "bg-linear-to-r from-purple-500/50 to-fuchsia-500/50 text-purple-100 border-purple-300/60";
       default:
-        return "bg-gray-500/20 text-gray-300 border-gray-400/30";
+        return "bg-gray-500/50 text-gray-100 border-gray-300/60";
     }
   };
 
@@ -278,7 +278,7 @@ const News: FC = () => {
 
       {/* Content con animaciones */}
       <div className="relative z-10 max-w-6xl mx-auto p-4 sm:p-6 space-y-6 pb-20">
-        {/* Introduccin mejorada */}
+        {/* Introducción mejorada */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -290,29 +290,29 @@ const News: FC = () => {
                 <div className="p-2 bg-linear-to-r from-purple-500 to-blue-600 rounded-lg">
                   <Zap className="h-5 w-5 text-white" />
                 </div>
-                Evolucin Continua de ComplicesConecta
+                Evolución Continua de ComplicesConecta
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-white/90 leading-relaxed text-base sm:text-lg">
                 Descubre todas las mejoras, nuevas funcionalidades y
                 optimizaciones que hemos implementado desde el lanzamiento de
-                ComplicesConecta. Cada actualización est diseada para mejorar tu
-                experiencia, la seguridad de la plataforma y el rendimiento del
-                sistema.
+                ComplicesConecta. Cada actualización está diseñada para mejorar
+                tu experiencia, la seguridad de la plataforma y el rendimiento
+                del sistema.
               </p>
 
               {/* Badges de estado */}
               <div className="flex flex-wrap gap-2 mt-4">
-                <Badge className="bg-linear-to-r from-green-500/20 to-emerald-500/20 text-green-300 border-green-400/30">
+                <Badge className="bg-linear-to-r from-green-500/50 to-emerald-500/50 text-green-100 border-green-300/60">
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   Production Ready
                 </Badge>
-                <Badge className="bg-linear-to-r from-blue-500/20 to-cyan-500/20 text-blue-300 border-blue-400/30">
+                <Badge className="bg-linear-to-r from-blue-500/50 to-cyan-500/50 text-blue-100 border-blue-300/60">
                   <Rocket className="h-3 w-3 mr-1" />
                   AI-Native
                 </Badge>
-                <Badge className="bg-linear-to-r from-purple-500/20 to-fuchsia-500/20 text-purple-300 border-purple-400/30">
+                <Badge className="bg-linear-to-r from-purple-500/50 to-fuchsia-500/50 text-purple-100 border-purple-300/60">
                   <Shield className="h-3 w-3 mr-1" />
                   Enterprise Grade
                 </Badge>
@@ -333,7 +333,7 @@ const News: FC = () => {
               <Card className="bg-white/10 backdrop-blur-xl border-white/20 text-white hover:bg-white/15 hover:border-purple-400/30 transition-all duration-300 shadow-xl hover:shadow-2xl group">
                 <CardContent className="p-6 sm:p-8">
                   <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6">
-                    {/* Icon con animacin */}
+                    {/* Icon con animación */}
                     <motion.div
                       whileHover={{ scale: 1.1, rotate: 5 }}
                       className={`p-4 rounded-xl bg-linear-to-r ${update.color} text-white shrink-0 shadow-lg group-hover:shadow-purple-500/50 transition-all duration-300`}
@@ -366,14 +366,14 @@ const News: FC = () => {
                           <>
                             <Badge
                               variant="outline"
-                              className="border-purple-400/30 text-purple-300 bg-purple-500/10"
+                              className="border-purple-300/60 text-purple-100 bg-purple-500/40"
                             >
                               {update.stats.tablas} tablas
                             </Badge>
                             {update.stats.performance && (
                               <Badge
                                 variant="outline"
-                                className="border-blue-400/30 text-blue-300 bg-blue-500/10"
+                                className="border-blue-300/60 text-blue-100 bg-blue-500/40"
                               >
                                 {update.stats.performance}
                               </Badge>
@@ -471,7 +471,7 @@ const News: FC = () => {
                     {stats.qa}/100
                   </div>
                   <div className="text-sm sm:text-base text-white/70">
-                    Puntuacin QA
+                    Puntuación QA
                   </div>
                 </motion.div>
               </div>
@@ -491,14 +491,16 @@ const News: FC = () => {
                     {stats.rls}+
                   </div>
                   <div className="text-xs sm:text-sm text-white/70">
-                    Polticas RLS
+                    Políticas RLS
                   </div>
                 </div>
                 <div className="text-center p-4 bg-white/5 rounded-lg border border-white/10">
                   <div className="text-xl sm:text-2xl font-bold text-white mb-1">
                     {stats.indices}+
                   </div>
-                  <div className="text-xs sm:text-sm text-white/70">ndices</div>
+                  <div className="text-xs sm:text-sm text-white/70">
+                    Índices
+                  </div>
                 </div>
                 <div className="text-center p-4 bg-white/5 rounded-lg border border-white/10">
                   <div className="text-xl sm:text-2xl font-bold text-white mb-1">
@@ -513,7 +515,7 @@ const News: FC = () => {
           </Card>
         </motion.div>
 
-        {/* Prximas Actualizaciones mejoradas */}
+        {/* Próximas Actualizaciones mejoradas */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -525,7 +527,7 @@ const News: FC = () => {
                 <div className="p-2 bg-linear-to-r from-yellow-500 to-orange-600 rounded-lg">
                   <Bell className="h-5 w-5 text-white" />
                 </div>
-                Prximas Actualizaciones
+                Próximas Actualizaciones
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -535,7 +537,7 @@ const News: FC = () => {
                   "Sistema de video chat P2P con WebRTC",
                   "Marketplace de productos premium",
                   "Notificaciones push nativas mejoradas",
-                  "Expansin internacional (ms pases)",
+                  "Expansión internacional (más países)",
                   "App iOS nativa para iPhone y iPad",
                 ].map((item, idx) => (
                   <motion.div
@@ -570,7 +572,7 @@ const News: FC = () => {
                 Tienes Feedback o Sugerencias?
               </h3>
               <p className="text-white/80 text-base sm:text-lg mb-6">
-                Tu opinin es valiosa para nosotros. Aydanos a mejorar
+                Tu opinión es valiosa para nosotros. Ayúdanos a mejorar
                 ComplicesConecta compartiendo tus ideas.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">

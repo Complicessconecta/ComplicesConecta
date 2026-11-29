@@ -97,7 +97,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
   }[] = [
     {
       icon: Heart,
-      title: "👋 ¡Bienvenido",
+      title: "¡Bienvenido",
       titleAccent: "a",
       titleAccent2: "ComplicesConecta!",
       subtitle: "Tu nueva aventura comienza aquí",
@@ -110,7 +110,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
     },
     {
       icon: Gift,
-      title: "🪙 Sistema de Tokens CMPX",
+      title: "Sistema de Tokens CMPX",
       subtitle: "Gana recompensas por invitar amigos",
       description:
         "Invita amigos y gana 50 por cada uno; ellos reciben 50 de bienvenida. Úsalos en regalos, chats privados y funciones premium durante la beta.",
@@ -128,7 +128,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
       // puede cambiar, reportar errores. Consistente con el aviso
       // beta persistente al pie del modal (bloque K-MODAL).
       description:
-        "Estás entre los primeros en probar nuestra plataforma. Es una versión en desarrollo: algunas funciones pueden cambiar mientras la mejoramos. Si encuentras problemas, repórtalos en FAQ.",
+        "Estás entre los primeros en probar nuestra plataforma. Es una versión en desarrollo: algunas funciones pueden cambiar mientras la mejoramos. Si encuentras problemas, repórtalos.",
       color: "text-accent",
       bgColor: "bg-accent/10",
     },
@@ -143,7 +143,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
     },
     {
       icon: Globe,
-      title: "🌍 Próximamente: World ID",
+      title: "Próximamente: World ID",
       subtitle: "Verificación de identidad con Worldcoin",
       description:
         "Pronto podrás verificar tu identidad humana con World ID y ganar 100 CMPX adicionales. Integración con Worldchain para máxima seguridad y privacidad.",
@@ -161,7 +161,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
     },
     {
       icon: Shield,
-      title: "🛡️ Sistema de Moderación",
+      title: "Sistema de Moderación",
       subtitle: "Comunidad segura y protegida",
       description:
         "Próximamente contaremos con un equipo de moderadores dedicados que mantendrán la comunidad segura. ¿Interesado en ayudar? Podrás aplicar para ser moderador y contribuir a crear un ambiente positivo para todos.",
@@ -170,7 +170,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
     },
     {
       icon: Zap,
-      title: "🎯 ¡Todo es Interactivo!",
+      title: "¡Todo es Interactivo!",
       subtitle: "Cada elemento tiene vida propia",
       description:
         "Todos los botones, enlaces y elementos de la página son dinámicos y animados. ¡Haz clic en todo! Cada interacción te llevará a nuevas experiencias. Los iconos brillan, los botones se animan y cada sección tiene sorpresas esperándote.",
@@ -343,7 +343,7 @@ export const WelcomeModal = ({ isOpen, onClose }: WelcomeModalProps) => {
                 </h3>
                 <p className="text-white/95 font-medium leading-relaxed drop-shadow-md backdrop-blur-sm bg-black/10 rounded-lg p-4 border border-white/10">
                   {currentStepData.description}
-                  {currentStep === 1 && (
+                  {(currentStep === 1 || currentStep === 2) && (
                     // RONDA 30, stream MODAL (bloque I-FAQ): "FAQ"
                     // era un <span> sin acción — texto plano con
                     // aspecto de enlace. Ahora es un botón real que

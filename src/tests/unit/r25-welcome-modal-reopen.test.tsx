@@ -57,14 +57,14 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
 
     // Diapositiva 1 al abrir.
     expect(
-      await screen.findByText("👋 ¡Bienvenido"),
+      await screen.findByText("¡Bienvenido"),
     ).toBeInTheDocument();
     expect(screen.queryByText("🎁 Recompensas")).not.toBeInTheDocument();
 
     // Diapositiva 2/8: contenido de la ronda 24, sin cambiar el texto.
     goToStep(1);
     expect(
-      screen.getByText("🪙 Sistema de Tokens CMPX"),
+      screen.getByText("Sistema de Tokens CMPX"),
     ).toBeInTheDocument();
     expect(countCmpx()).toBe(1);
     expect(screen.getByText("🎁 Recompensas")).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
       screen.getByRole("button", { name: /Ver guía de bienvenida/ });
 
     fireEvent.click(openButton());
-    expect(await screen.findByText("👋 ¡Bienvenido")).toBeInTheDocument();
+    expect(await screen.findByText("¡Bienvenido")).toBeInTheDocument();
     goToStep(1);
     expect(screen.getByText("🎁 Recompensas")).toBeInTheDocument();
 
@@ -124,7 +124,7 @@ describe("R25-B: reapertura de la guía de bienvenida", () => {
 
     // Segunda apertura: otra vez la diapositiva 1.
     fireEvent.click(openButton());
-    expect(await screen.findByText("👋 ¡Bienvenido")).toBeInTheDocument();
+    expect(await screen.findByText("¡Bienvenido")).toBeInTheDocument();
     expect(screen.queryByText("🎁 Recompensas")).not.toBeInTheDocument();
   });
 });

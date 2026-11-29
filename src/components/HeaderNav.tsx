@@ -156,7 +156,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({ className = "" }) => {
     // Explorar
     { name: "Stories", path: "/stories", icon: Image, category: "Explorar" },
     { name: "Feed", path: "/feed", icon: Heart, category: "Explorar" },
-    { name: "Info", path: "/info", icon: Info, category: "Explorar" },
+    { name: "Info", path: "/info", icon: Info, category: "Ayuda" },
     { name: "About", path: "/about", icon: Building2, category: "Explorar" },
 
     // Contenido & Empresa

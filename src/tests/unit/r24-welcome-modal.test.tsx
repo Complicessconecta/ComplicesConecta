@@ -31,7 +31,7 @@ describe("R24-B: slide de tokens del modal de bienvenida", () => {
 
     // Título con el nombre (única mención permitida en el slide).
     expect(
-      await screen.findByText("🪙 Sistema de Tokens CMPX"),
+      await screen.findByText("Sistema de Tokens CMPX"),
     ).toBeInTheDocument();
     expect(countCmpx()).toBe(1);
 

@@ -157,14 +157,14 @@ const DEMO_LINE =
   "en Ingresar puedes explorar las versiones Demo (Single y Pareja) sin registrarte";
 
 const SLIDE_TITLES = [
-  "👋 ¡Bienvenido",
-  "🪙 Sistema de Tokens CMPX",
+  "¡Bienvenido",
+  "Sistema de Tokens CMPX",
   "Versión Beta Exclusiva",
   "Funciones Premium Gratis",
-  "🌍 Próximamente: World ID",
+  "Próximamente: World ID",
   "Primera App con Ley Olimpia 100%",
-  "🛡️ Sistema de Moderación",
-  "🎯 ¡Todo es Interactivo!",
+  "Sistema de Moderación",
+  "¡Todo es Interactivo!",
 ] as const;
 
 /** Diapositiva (0–7) → texto de la píldora + fondo sólido esperado.
@@ -204,7 +204,7 @@ describe("ronda 29 stream G: modal de bienvenida — línea demo y píldora", ()
   it("diapositiva 1: la línea del demo existe", async () => {
     render(<MemoryRouter><WelcomeModal isOpen onClose={() => {}} /></MemoryRouter>);
     expect(
-      await screen.findByText("👋 ¡Bienvenido", {}, { timeout: 5000 }),
+      await screen.findByText("¡Bienvenido", {}, { timeout: 5000 }),
     ).toBeTruthy();
     expect(document.body.textContent).toContain(DEMO_LINE);
   });

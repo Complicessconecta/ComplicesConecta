@@ -191,14 +191,14 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const SLIDE_TITLES = [
-  "👋 ¡Bienvenido",
-  "🪙 Sistema de Tokens CMPX",
+  "¡Bienvenido",
+  "Sistema de Tokens CMPX",
   "Versión Beta Exclusiva",
   "Funciones Premium Gratis",
-  "🌍 Próximamente: World ID",
+  "Próximamente: World ID",
   "Primera App con Ley Olimpia 100%",
-  "🛡️ Sistema de Moderación",
-  "🎯 ¡Todo es Interactivo!",
+  "Sistema de Moderación",
+  "¡Todo es Interactivo!",
 ] as const;
 
 /** Diapositiva (0–7) → texto de la píldora. */

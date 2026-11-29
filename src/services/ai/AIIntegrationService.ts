@@ -9,7 +9,7 @@ import {
   neo4jService,
   type UserProfile,
   type UserContext,
-} from "@/services/neo4j/Neo4jService";
+} from "@/services/core/graph/Neo4jService";
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 import { pipeline } from "@huggingface/transformers";
 import * as toxicity from "@tensorflow-models/toxicity";

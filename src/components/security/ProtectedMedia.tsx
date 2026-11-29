@@ -1,3 +1,9 @@
+/**
+ * NO BORRAR — se conserva intencionalmente como loader futuro de media
+ * protegida (imagen / video / audio con URL segura, permisos y marca de
+ * agua). No es un gemelo del ProtectedMedia de perfiles (ese es solo un
+ * wrapper de imagen); no eliminar en purgas por falso positivo.
+ */
 import React, { useState, useEffect, useRef } from "react";
 import { Shield, Download, Eye, AlertTriangle } from "lucide-react";
 import { useSecureMedia } from "@/lib/secureMediaService";

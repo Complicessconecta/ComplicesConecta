@@ -13,7 +13,6 @@ export * from "./social/SmartMatchingService";
 export * from "./social/VideoChatService";
 export * from "./social/InvitationsService";
 export * from "./social/postsService";
-export * from "./social/moderatorTimer";
 export * from "./social/reportAIClassification";
 export * from "./social/GalleryPrivacyService";
 export * from "./chat/ChatPrivacyService";

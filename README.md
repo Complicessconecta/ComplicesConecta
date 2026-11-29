@@ -12,6 +12,15 @@ Este repositorio es un "laboratorio vivo" donde experimento con tecnologías com
 
                   📅  Noviembre del 2026
 
+## 📅 Actualización 29 de Noviembre, 2026 - 11:52
+
+**P-65 — fase desconocida cae a beta (PR #103, hotfix ocultar /invest): con `VITE_APP_PHASE=development` (valor real en Vercel) la app reventaba al importar `src/lib/features.ts` y el preview quedaba en blanco.**
+
+- ✅ `getCurrentPhase()` en `src/lib/features.ts`: solo acepta `beta`, `premium` o `vip`; cualquier otro valor (p. ej. `development`) cae a `beta`.
+- ✅ `getFeatureFlags()`: usa `PHASE_FEATURES[currentPhase] ?? PHASE_FEATURES.beta` como red de seguridad.
+- ✅ CHANGELOG v3.9.46 y README actualizados con el fix P-65.
+- Pendientes / límites honestos: el test tripwire queda pendiente; no se verifica el deployment de Vercel (redeploya solo el PR #103).
+
 ## 📅 Actualización 29 de Noviembre, 2026 - 10:40
 
 **Hotfix ocultar /invest — recreación del PR #84 sobre master (Wacko autorizó la actualización 29 nov 10:04 — "Actualizar PR #84" + "En ese orden"; rama nueva `fix/ocultar-invest-2026-11-29` sobre master `098dfe7f`, 1 commit, sin merge todavía — Wacko fusiona él mismo):**

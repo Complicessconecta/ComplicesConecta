@@ -41,7 +41,6 @@ export { useAdvancedCache } from "@/hooks/useAdvancedCache";
 // Moderación y análisis
 export { useAdvancedModeration } from "@/hooks/useAdvancedModeration";
 export { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
-export { useModeratorTimer } from "@/hooks/useModeratorTimer";
 
 // Integración externa
 export { useWorldID } from "@/hooks/useWorldID";

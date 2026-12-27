@@ -123,5 +123,3 @@
   - **Entorno DEBUG (`BuildConfig.DEBUG`)**:
     - Se deshabilitan todas las flags restrictivas para facilitar el trabajo del desarrollador en pruebas locales (`clearFlags(FLAG_SECURE)`, omisión de cierre forzado si faltan permisos o si se detecta VPN).
 - **Justificación**: Garantizar protección total de la privacidad e integridad en producción conforme a la Ley Olimpia, permitiendo fluidez en el desarrollo local.
-
-

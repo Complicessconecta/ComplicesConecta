@@ -14,8 +14,8 @@ android {
         applicationId = "com.complicesconecta.app"
         minSdkVersion = rootProject.ext.minSdkVersion
         targetSdkVersion = rootProject.ext.targetSdkVersion
-        versionCode = 400
-        versionName = "4.0.0"
+        versionCode = 220
+        versionName = "2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -72,12 +72,12 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.each { output ->
-            output.outputFileName.set("complicesconecta-debug-4.0.0.apk")
+            output.outputFileName.set("complicesconecta-debug-beta-2.2.apk")
         }
     }
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.each { output ->
-            output.outputFileName.set("ComplicesConecta-Release-4.0.0.apk")
+            output.outputFileName.set("ComplicesConecta-Release-2.2.apk")
         }
     }
 }

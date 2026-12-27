@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
-import { vi, describe, test, expect } from "vitest";
+import { vi, describe, test, expect, beforeEach } from "vitest";
 import { TokenDashboard } from "@/components/tokens/TokenDashboard";
+
+const tokenState = vi.hoisted(() => ({ error: null as string | null }));
 
 // Console logging para debugging de tests
 const testLogger = {
@@ -47,7 +49,7 @@ vi.mock("@/hooks/useTokens", () => ({
     stakingRecords: [],
     pendingRewards: [],
     loading: false,
-    error: null,
+    error: tokenState.error,
     claimWorldIdReward: vi.fn(),
     startStaking: vi.fn(),
     completeStaking: vi.fn(),
@@ -60,15 +62,25 @@ vi.mock("@/hooks/useTokens", () => ({
   }),
 }));
 
+vi.mock("@/features/auth/useAuth", () => ({
+  useAuth: () => ({ user: null, profile: null }),
+}));
+
 vi.mock("@/lib/logger", () => ({
   logger: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
+    debug: vi.fn(),
   },
 }));
 
 // Mock scrollIntoView for jsdom
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
+
+beforeEach(() => {
+  tokenState.error = null;
+});
 
 const renderWithRouter = (component: React.ReactElement) => {
   return render(<BrowserRouter>{component}</BrowserRouter>);
@@ -146,45 +158,9 @@ describe("TokenDashboard", () => {
 
   test("debe manejar errores de carga de datos", async () => {
     testLogger.info("Test: Verificando manejo de errores");
-
-    // Mock con error - necesitamos re-mock el hook para este test específico
-    vi.doMock("@/hooks/useTokens", () => ({
-      useTokens: () => ({
-        balance: null,
-        transactions: [],
-        stakingRecords: [],
-        pendingRewards: [],
-        loading: false,
-        error: "Error de conexión",
-        claimWorldIdReward: vi.fn(),
-        startStaking: vi.fn(),
-        completeStaking: vi.fn(),
-        refreshTokens: vi.fn(),
-        hasActiveStaking: false,
-        hasPendingRewards: false,
-        isWorldIdEligible: false,
-        earnTokens: vi.fn(),
-        spendTokens: vi.fn(),
-      }),
-    }));
-
-    try {
-      renderWithRouter(<TokenDashboard />);
-      testLogger.info("TokenDashboard renderizado con estado de error");
-
-      // Verificar que el componente maneja el error gracefully
-      await waitFor(() => {
-        const container = screen.getByRole("main");
-        expect(container).toBeInTheDocument();
-        expect(screen.getByText(/Error de conexión/i)).toBeInTheDocument();
-      });
-
-      testLogger.info("Test de manejo de errores completado");
-    } catch (error) {
-      testLogger.error("Error en test de manejo de errores", error);
-      // Si el test falla, verificar que al menos el componente renderiza
-      expect(screen.getByRole("main")).toBeInTheDocument();
-    }
+    tokenState.error = "Error de conexión";
+    renderWithRouter(<TokenDashboard />);
+    expect(await screen.findByText("Error de conexión")).toBeInTheDocument();
   });
 
   test("debe mostrar la sección de NFTs correctamente", async () => {

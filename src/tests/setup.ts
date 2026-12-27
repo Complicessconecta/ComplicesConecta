@@ -11,6 +11,80 @@ import "./mocks/performance";
 // Import TensorFlow mock
 import "./mocks/tensorflow";
 
+vi.mock("framer-motion", async () => {
+  const ReactModule = await import("react");
+  const motionProps = new Set([
+    "animate",
+    "exit",
+    "initial",
+    "layout",
+    "layoutId",
+    "layoutScroll",
+    "onAnimationComplete",
+    "onAnimationStart",
+    "onDrag",
+    "onDragEnd",
+    "onDragStart",
+    "onHoverEnd",
+    "onHoverStart",
+    "onUpdate",
+    "onTap",
+    "onTapCancel",
+    "onTapStart",
+    "transition",
+    "variants",
+    "whileDrag",
+    "whileFocus",
+    "whileHover",
+    "whileInView",
+    "whileTap",
+  ]);
+  const createMotionValue = (value = 0) => ({
+    get: () => value,
+    set: vi.fn(),
+    on: vi.fn(() => vi.fn()),
+  });
+  const motionComponents: Record<string, unknown> = {};
+  const motion = new Proxy(
+    {},
+    {
+      get: (_target, element: string) => {
+        if (!motionComponents[element]) {
+          motionComponents[element] = ReactModule.forwardRef(
+            (props: Record<string, unknown>, ref: React.Ref<HTMLElement>) => {
+              const htmlProps = Object.fromEntries(
+                Object.entries(props).filter(([key]) => !motionProps.has(key)),
+              );
+              return ReactModule.createElement(element, {
+                ...htmlProps,
+                ref,
+              });
+            },
+          );
+        }
+        return motionComponents[element];
+      },
+    },
+  );
+
+  return {
+    motion,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) =>
+      ReactModule.createElement(ReactModule.Fragment, null, children),
+    useInView: () => false,
+    useMotionValue: createMotionValue,
+    useReducedMotion: () => true,
+    useScroll: () => ({
+      scrollX: createMotionValue(),
+      scrollY: createMotionValue(),
+      scrollXProgress: createMotionValue(),
+      scrollYProgress: createMotionValue(),
+    }),
+    useSpring: (value: unknown) => value,
+    useTransform: createMotionValue,
+  };
+});
+
 if (typeof window !== "undefined" && window.localStorage) {
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,

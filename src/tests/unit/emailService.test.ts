@@ -1,14 +1,15 @@
 // ✅ Validado por Auditoría ComplicesConecta v2.1.2
 // Fecha: 2025-01-06
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { EmailService } from "@/utils/emailService";
-
-// Mock import.meta.env
-vi.mock("import.meta.env", () => ({
-  VITE_SUPABASE_URL: "https://test.supabase.co",
-  VITE_SUPABASE_ANON_KEY: "test-anon-key",
-}));
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 // Mock supabase client (usar vi.hoisted porque vi.mock se hoistea)
 const { mockSupabaseClient } = vi.hoisted(() => {
@@ -21,6 +22,11 @@ const { mockSupabaseClient } = vi.hoisted(() => {
           error: null,
         }),
       },
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+      })),
       functions: {
         invoke: vi.fn(),
       },
@@ -32,12 +38,23 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: mockSupabaseClient,
 }));
 
-describe("EmailService - Variables de Entorno", () => {
-  let _emailService: EmailService;
+type EmailServiceConstructor = typeof import("@/utils/emailService").EmailService;
+let EmailService: EmailServiceConstructor;
 
+vi.stubEnv("VITE_SUPABASE_URL", "https://test.supabase.co");
+vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-anon-key");
+
+beforeAll(async () => {
+  ({ EmailService } = await import("@/utils/emailService"));
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("EmailService - Variables de Entorno", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    _emailService = new EmailService();
   });
 
   it("debe cargar variables de entorno desde import.meta.env", () => {

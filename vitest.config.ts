@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import path from "path";
-import { sanitizeSnapshotPath } from "./src/tests/utils/snapshot-sanitizer";
+import path from "node:path";
+import { sanitizeSnapshotPath } from "./src/tests/utils/snapshot-sanitizer.ts";
 
 const isCIEnvironment =
   process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true";
@@ -61,7 +61,6 @@ export default defineConfig({
       enabled: false,
       tsconfig: "./tsconfig.test.json",
     },
-    dangerouslyIgnoreUnhandledErrors: true,
     // Sanitizar nombres de snapshots para evitar caracteres inválidos (Windows)
     resolveSnapshotPath: (testPath: string, snapExtension: string) => {
       const sanitizedPath = sanitizeSnapshotPath(testPath);
@@ -70,7 +69,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });

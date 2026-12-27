@@ -106,6 +106,10 @@ vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
+vi.mock("@/features/auth/useAuth", () => ({
+  useAuth: () => ({ user: null, profile: null }),
+}));
+
 import {
   canCreateAnonymousAccountOnDevice,
   formatAnonymousPhotoAccessRemaining,

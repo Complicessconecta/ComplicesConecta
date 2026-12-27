@@ -160,6 +160,7 @@ import { PrivacySettings } from "@/components/settings/PrivacySettings";
 import { ClubProfileHeader } from "@/components/clubs/ClubProfileHeader";
 import { ClubProfileReviews } from "@/components/clubs/ClubProfileReviews";
 import { lazyWithDefault } from "@/utils/lazyWithDefault";
+import { nftService } from "@/services/payments/NFTService";
 import {
   createLocalDemoAccount,
   getActiveDemoSession,
@@ -249,6 +250,7 @@ beforeEach(() => {
   mockNavigate.mockClear();
   mockToast.mockClear();
   supabaseBehavior.mode = "reject";
+  vi.spyOn(nftService, "getUserNFTs").mockResolvedValue([]);
 });
 
 /* ------------------------------------------------------------------ */

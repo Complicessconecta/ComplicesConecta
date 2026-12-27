@@ -86,7 +86,9 @@ import {
   canStartVideoCall,
 } from "@/lib/chatLimits";
 
-const NOW = Date.now();
+const testDay = new Date();
+testDay.setHours(12, 0, 0, 0);
+const NOW = testDay.getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -269,6 +271,8 @@ describe("4. Límite diario de solicitudes de amistad (anónimo)", () => {
   }
 
   it("con 4 enviadas hoy, la 5ª pasa; con 5, la 6ª se bloquea", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     seedSentToday("anon-1", 4);
     expect(countFriendRequestsSentToday("anon-1", "friendship", NOW)).toBe(4);
     const check = canSendFriendRequestAsAnonymous("anon-1", NOW);

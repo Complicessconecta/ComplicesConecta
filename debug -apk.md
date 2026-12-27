@@ -107,3 +107,21 @@
   - **APK Release (Versión 2.2)**: `apks/ComplicesConecta-Release-2.2.apk` (39.15 MB). Minificada con R8 / shrinkResources y `FLAG_SECURE` forzado incondicionalmente para protección de pantalla (Ley Olimpia).
 - **Justificación**: Garantizar la compilación impecable y paridad de ambas versiones de APK antes del commit `updatepaks27122026` en la rama `master`.
 
+### 12. `[MODIFICADO / SEGURIDAD RELEASE & DEBUG]` [android/app/src/main/java/com/complicesconecta/app/MainActivity.java](file:///D:/complices%20conecta/android/app/src/main/java/com/complicesconecta/app/MainActivity.java)
+
+- **Fecha y Hora**: 27 de Diciembre de 2026 - 06:55:00 UTC (00:55 AM)
+- **Ruta**: `android/app/src/main/java/com/complicesconecta/app/MainActivity.java`
+- **Síntoma / Estado**: Configuración estricta de políticas de apertura y seguridad Release vs Debug.
+- **Acción**:
+  - **Entorno RELEASE (`!BuildConfig.DEBUG`)**:
+    1. **Bloqueo completo de captura y grabación de pantalla**: `FLAG_SECURE` aplicado incondicionalmente.
+    2. **Localización Obligatoria (2.2)**: `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`.
+    3. **Multimedia Obligatoria (3.3)**: `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (API 33+) o `READ/WRITE_EXTERNAL_STORAGE` (API < 33).
+    4. **Flags y Datos Biométricos (4)**: Verificación activa de soporte y permisos biométricos hardware (`USE_BIOMETRIC`).
+    5. **Detección y prohibición de VPN (4.4)**: Verificación vía `ConnectivityManager`. Si se detecta una VPN activa en Release, la APK muestra alerta de seguridad y se cierra inmediatamente (`finishAffinity()`).
+    6. **Criterio de Apertura Estricta (5)**: Si el usuario rechaza 1 o más condiciones (Notificaciones 1.1, Localización 2.2, Multimedia 3.3, VPN 4.4), no se procede con la apertura de la APK en Release y se cierra automáticamente la app.
+  - **Entorno DEBUG (`BuildConfig.DEBUG`)**:
+    - Se deshabilitan todas las flags restrictivas para facilitar el trabajo del desarrollador en pruebas locales (`clearFlags(FLAG_SECURE)`, omisión de cierre forzado si faltan permisos o si se detecta VPN).
+- **Justificación**: Garantizar protección total de la privacidad e integridad en producción conforme a la Ley Olimpia, permitiendo fluidez en el desarrollo local.
+
+

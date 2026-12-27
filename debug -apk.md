@@ -90,3 +90,20 @@
 - **Síntoma / Estado**: Necesidad de automatizar la limpieza y copia de las APKs v2.2 y v2.2-beta.
 - **Acción**: Script Node.js de build automatizado.
 - **Justificación**: Limpiar APKs previas en `apks/`, ejecutar Capacitor sync, Gradle build y mover las APKs renombradas.
+
+### 11. `[DIAGNÓSTICO Y RECOMPILACIÓN APKs]` [debug -apk.md](file:///D:/complices%20conecta/debug%20-apk.md)
+
+- **Fecha y Hora**: 27 de Diciembre de 2026 - 06:45:00 UTC (00:45 AM)
+- **Ruta**: `debug -apk.md`
+- **Síntoma / Estado**: Diagnóstico completo de funcionamiento y paridad de APKs Debug y Release v2.2.
+- **Hallazgo Detectado**:
+  - `npx cap sync android` reportó un error `EPERM: operation not permitted, mkdir 'android\capacitor-cordova-android-plugins'` debido a que existía un directorio previo vacío con bloqueo de permisos.
+- **Acción / Corrección**:
+  - Se eliminó el directorio bloqueado `android/capacitor-cordova-android-plugins` permitiendo la regeneración limpia y automática por parte de Capacitor CLI (`Sync finished in 0.474s`).
+  - Se ejecutó el pipeline completo de compilación web + Capacitor sync + Gradle (`npm run build:apks`).
+  - Se verificó que ambas APKs generaran artefactos válidos en la carpeta `apks/`.
+- **Resultados de Artefactos**:
+  - **APK Debug (Beta 2.2)**: `apks/complicesconecta-debug-beta-2.2.apk` (46.66 MB). `FLAG_SECURE` pausado en modo debug.
+  - **APK Release (Versión 2.2)**: `apks/ComplicesConecta-Release-2.2.apk` (39.15 MB). Minificada con R8 / shrinkResources y `FLAG_SECURE` forzado incondicionalmente para protección de pantalla (Ley Olimpia).
+- **Justificación**: Garantizar la compilación impecable y paridad de ambas versiones de APK antes del commit `updatepaks27122026` en la rama `master`.
+

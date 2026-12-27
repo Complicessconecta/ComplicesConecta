@@ -11,6 +11,13 @@ import "./mocks/performance";
 // Import TensorFlow mock
 import "./mocks/tensorflow";
 
+if (typeof window !== "undefined" && window.localStorage) {
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: window.localStorage,
+  });
+}
+
 // Mock ThemeProvider para tests
 vi.mock("@/components/ui/ThemeProvider", () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) =>

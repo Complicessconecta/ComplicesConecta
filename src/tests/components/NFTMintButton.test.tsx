@@ -16,12 +16,18 @@ vi.mock("@/services/payments/NFTService", () => ({
     mintSingleNFT: vi.fn(),
     requestCoupleNFT: vi.fn(),
   },
+  notifyDemoNFTsChanged: vi.fn(),
+  countMintedDemoNFTs: vi.fn(() => 0),
+  getDemoNFTSeedItems: vi.fn(() => []),
+  DEMO_MINT_LIMIT: 4,
+  DEMO_NFT_STORAGE_CAP: 20,
 }));
 
 describe("NFTMintButton", () => {
   let NFTMintButton: typeof import("@/components/ui/buttons/NFTMintButton").NFTMintButton;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     vi.resetModules();
     const mod = await import("@/components/ui/buttons/NFTMintButton");
     NFTMintButton = mod.NFTMintButton;

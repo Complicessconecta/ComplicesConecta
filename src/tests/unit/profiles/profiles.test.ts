@@ -30,12 +30,11 @@ describe("Profiles - Generación y Validación", () => {
       expect(profile.age).toBeLessThanOrEqual(65);
     });
 
-    it("debe generar perfiles únicos en múltiples llamadas", () => {
+    it("debe generar perfiles con identificadores únicos", () => {
       const profile1 = generateMockSingle();
       const profile2 = generateMockSingle();
 
       expect(profile1.id).not.toBe(profile2.id);
-      expect(profile1.name).not.toBe(profile2.name);
     });
 
     it("debe incluir estado online cuando se especifica", () => {

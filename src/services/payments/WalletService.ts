@@ -98,7 +98,7 @@ export interface WalletBalance {
   updatedAt: string;
 }
 
-export interface TokenTransaction {
+export interface WalletTokenTransaction {
   id: string;
   userId: string;
   transactionType:
@@ -1494,7 +1494,7 @@ export class WalletService {
   async getTransactionHistory(
     userId: string,
     limit: number = 50,
-  ): Promise<TokenTransaction[]> {
+  ): Promise<WalletTokenTransaction[]> {
     try {
       const { data, error } = await supabase
         .from("token_transactions")
@@ -1516,9 +1516,9 @@ export class WalletService {
           id: row.id,
           userId: row.user_id,
           transactionType:
-            row.transaction_type as TokenTransaction["transactionType"],
+            row.transaction_type as WalletTokenTransaction["transactionType"],
           amount: row.amount,
-          tokenType: row.token_type as TokenTransaction["tokenType"],
+          tokenType: row.token_type as WalletTokenTransaction["tokenType"],
           balanceAfter,
           ...(typeof meta.description === "string"
             ? { description: meta.description }

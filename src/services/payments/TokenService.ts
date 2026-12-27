@@ -415,8 +415,7 @@ export class TokenService {
         recommendation = {
           userId,
           recommendedStake:
-            parsed.recommendedStake ||
-            Math.min(balance.cmpx * 0.3, 1000),
+            parsed.recommendedStake || Math.min(balance.cmpx * 0.3, 1000),
           predictedAPY: parsed.predictedAPY || 15 + Math.random() * 10,
           riskLevel: parsed.riskLevel || "medium",
           timeframe: parsed.timeframe || "30d",
@@ -622,7 +621,9 @@ export class TokenService {
    */
   private async getTokenUsageHistory(
     userId: string,
-  ): Promise<{ date: string; amount: number; type: string; balance: number }[]> {
+  ): Promise<
+    { date: string; amount: number; type: string; balance: number }[]
+  > {
     const transactions = await this.getTransactions(userId, 30);
     return transactions.map((tx) => ({
       date: tx.created_at,

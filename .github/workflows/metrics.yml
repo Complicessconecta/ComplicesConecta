@@ -47,7 +47,7 @@ jobs:
           BUILD_TIME=${BUILD_TIME:-N/A}
 
           # Extraer BUNDLE_SIZE
-          BUNDLE_SIZE=$(grep -oP 'gzip: \K[^)]+' build-output.txt 2>/dev/null) || BUNDLE_SIZE="N/A"
+          BUNDLE_SIZE=$(grep -oP 'gzip: \K[0-9,]+(?:\.[0-9]+)?(?= kB)' build-output.txt 2>/dev/null | awk '{ gsub(/,/, "", $1); sum += $1; count++ } END { if (count) printf "%.2fKB", sum; else print "N/A" }')
           BUNDLE_SIZE=${BUNDLE_SIZE:-N/A}
 
           # Contar LINT_ERRORS

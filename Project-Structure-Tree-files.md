@@ -1517,7 +1517,7 @@ falsos positivos en futuras auditorías (regla 9):
   `AILayerService.ts` y `models/PyTorchScoringModel.ts`. Otro archivo, otra función.
 - **`src/services/geo/` vs `src/services/core/geo/` (shim sano, se queda)** —
   `services/geo/S2Service.ts` es un shim de 1 línea (`export * from
-  "@/services/core/geo/S2Service"`); la implementación vive en
+"@/services/core/geo/S2Service"`); la implementación vive en
   `services/core/geo/S2Service.ts` (310 líneas: `S2Service`, `s2Service`,
   `formatCellAreaKm2`). Lo importan `LocationSettings` y `useGeolocation`
   (cadena viva completa). Patrón shim sano: una cara, una implementación.

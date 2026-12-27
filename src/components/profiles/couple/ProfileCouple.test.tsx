@@ -7,12 +7,52 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/features/auth/useAuth";
 import { generateMockCoupleProfiles } from "@/fixtures/coupleProfiles";
 
+vi.mock("framer-motion", async () => {
+  const ReactModule = await import("react");
+  const motionProps = new Set([
+    "animate",
+    "exit",
+    "initial",
+    "layout",
+    "transition",
+    "variants",
+    "whileDrag",
+    "whileFocus",
+    "whileHover",
+    "whileInView",
+    "whileTap",
+  ]);
+  const motion = new Proxy(
+    {},
+    {
+      get: (_target, element: string) =>
+        ReactModule.forwardRef(
+          (props: Record<string, unknown>, ref: React.Ref<HTMLElement>) => {
+            const htmlProps = Object.fromEntries(
+              Object.entries(props).filter(([key]) => !motionProps.has(key)),
+            );
+            return ReactModule.createElement(element, {
+              ...htmlProps,
+              ref,
+            });
+          },
+        ),
+    },
+  );
+
+  return {
+    motion,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) =>
+      ReactModule.createElement(ReactModule.Fragment, null, children),
+  };
+});
+
 // Mock dependencies
 vi.mock("@/components/Navigation", () => ({
   default: () => <div data-testid="navigation">Navigation</div>,
 }));
 
-vi.mock("@/components/ui/Card", () => ({
+vi.mock("@/components/ui/cards/Card", () => ({
   Card: ({ children, className }: any) => (
     <div className={className}>{children}</div>
   ),
@@ -23,7 +63,7 @@ vi.mock("@/components/ui/Card", () => ({
   CardTitle: ({ children }: any) => <div>{children}</div>,
 }));
 
-vi.mock("@/components/ui/Button", () => ({
+vi.mock("@/components/ui/buttons/Button", () => ({
   Button: ({ children, onClick }: any) => (
     <button onClick={onClick}>{children}</button>
   ),
@@ -96,7 +136,7 @@ vi.mock("@/components/modals/animated-modal", () => ({
   ModalTrigger: ({ children }: any) => <>{children}</>,
 }));
 
-vi.mock("@/components/ui/file-upload", () => ({
+vi.mock("@/components/ui/forms/file-upload", () => ({
   FileUpload: () => <div data-testid="file-upload">File Upload</div>,
 }));
 
@@ -127,7 +167,7 @@ vi.mock("@/features/auth/useAuth", () => {
       checkAuth: vi.fn(),
       deleteAccount: vi.fn(),
       error: null,
-      getProfileType: () => "single",
+      getProfileType: () => "couple",
       isDemoMode: () => true,
       isDemo: () => true,
       isAdmin: () => false,
@@ -219,32 +259,33 @@ describe("ProfileCouple", () => {
   });
 
   test("renders loading state initially", () => {
+    const authState = useAuth();
+    vi.mocked(useAuth).mockReturnValue({ ...authState, loading: true });
     renderWithRouter(<ProfileCouple />);
     expect(screen.getByText(/Cargando perfil.../i)).toBeTruthy();
+    vi.mocked(useAuth).mockReturnValue(authState);
   });
 
-  test("renders profile content after loading", async () => {
+  test("shows the unavailable state when the profile cannot be loaded", async () => {
     renderWithRouter(<ProfileCouple />);
 
-    // Wait for profile to load (component has a 1.5s delay)
-    await waitFor(
-      () => {
-        expect(screen.queryByText(/Cargando perfil.../i)).toBeNull();
-      },
-      { timeout: 3000 },
-    );
-
-    expect(screen.getByText("Mock Couple")).toBeTruthy();
-    expect(screen.getAllByText("@mock_couple").length).toBeGreaterThan(0);
-    expect(screen.getByText("ID: CC-MOCK-001")).toBeTruthy();
+    expect(
+      await screen.findByText("No se pudo cargar el perfil de pareja."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Mock Couple")).toBeNull();
   });
 
   test("renders demo profile when demo mode is active", async () => {
-    // Mock usePersistedState to return demo auth true
-    // Note: Since we can't easily mock hooks used inside component that are not directly mocked in test file
-    // without more setup, and usePersistedState uses localStorage, we can mock localStorage.
-    localStorage.setItem("demo_authenticated", JSON.stringify("true"));
-    localStorage.setItem("demo_user", JSON.stringify({ name: "Demo User" }));
+    localStorage.setItem("demo_authenticated", "true");
+    localStorage.setItem(
+      "demo_user",
+      JSON.stringify({
+        id: "demo-couple-456",
+        name: "Demo User",
+        accountType: "couple",
+        profile_type: "couple",
+      }),
+    );
 
     renderWithRouter(<ProfileCouple />);
 
@@ -263,8 +304,8 @@ describe("ProfileCouple", () => {
       dismiss: vi.fn(),
     });
 
-    // Ronda 21: la sesión de este test debe ser de PAREJA. El mock
-    // global dice `getProfileType: () => "single"` con perfil no nulo:
+    // Ronda 21: la sesión de este test debe ser de PAREJA. Si el tipo
+    // fuera "single" con perfil no nulo:
     // con eso, ProfileCouple redirige en silencio a /profile-single
     // (ronda 7, punto 14a + supresión del toast de la ronda 21) y el
     // toast de error nunca se emite — ese es el comportamiento

@@ -7,7 +7,12 @@ import React from "react";
 
 // Objetos estables para el mock
 const mockUser = { id: "test-user-1", email: "test@example.com" };
-const mockProfile = { id: "test-profile-1", is_demo: true };
+const mockProfile = {
+  id: "test-profile-1",
+  is_demo: true,
+  display_name: "Sofía López",
+  location: "CDMX, México",
+};
 
 // Mock de hooks y servicios
 vi.mock("@/features/auth/useAuth", () => ({
@@ -106,7 +111,9 @@ describe("ProfileSingle", () => {
       () => {
         expect(screen.queryByText("Cargando perfil...")).toBeNull();
         // Validar que se renderiza el perfil demo (nombre y ubicación visibles)
-        expect(screen.getByText("Sofía López")).toBeTruthy();
+        expect(
+          screen.getByRole("heading", { name: "Sofía López" }),
+        ).toBeTruthy();
         expect(screen.getByText(/CDMX, México/i)).toBeTruthy();
       },
       { timeout: 4000 },
@@ -126,7 +133,7 @@ describe("ProfileSingle", () => {
     await waitFor(() => {
       expect(screen.queryByText("Cargando perfil...")).toBeNull();
       // Verificar que se renderiza algún contenedor con el nombre visible
-      const nameEl = screen.getByText("Sofía López");
+      const nameEl = screen.getByRole("heading", { name: "Sofía López" });
       const container = nameEl.closest("div");
       expect(container).toBeTruthy();
     });

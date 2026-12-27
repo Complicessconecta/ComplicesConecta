@@ -323,9 +323,11 @@ describe("1b: los 3 puntos extra de contraste", () => {
         </Routes>
       </MemoryRouter>,
     );
-    const heading = await screen.findByText("¿Tienes un Club?", {
-      timeout: 5000,
-    });
+    const heading = await screen.findByText(
+      "¿Tienes un Club?",
+      {},
+      { timeout: 5000 },
+    );
     expect(heading.className).toContain("text-slate-900");
     expect(heading.className).toContain("dark:text-white");
     expect(hasBareClass(heading, "text-white")).toBe(false);
@@ -411,9 +413,11 @@ describe("1c: valores de los editores legibles en ambos temas", () => {
         <EditProfileSingle />
       </MemoryRouter>,
     );
-    const input = (await screen.findByDisplayValue("Sofía", {
-      timeout: 5000,
-    })) as HTMLInputElement;
+    const input = (await screen.findByDisplayValue(
+      "Sofía",
+      {},
+      { timeout: 5000 },
+    )) as HTMLInputElement;
     expect(input.className).toContain("text-gray-900");
     expect(input.className).toContain("bg-white/20");
     expect(hasBareClass(input, "text-white")).toBe(false);
@@ -429,9 +433,11 @@ describe("1c: valores de los editores legibles en ambos temas", () => {
         <EditProfileSingle />
       </MemoryRouter>,
     );
-    const input = (await screen.findByDisplayValue("Sofía", {
-      timeout: 5000,
-    })) as HTMLInputElement;
+    const input = (await screen.findByDisplayValue(
+      "Sofía",
+      {},
+      { timeout: 5000 },
+    )) as HTMLInputElement;
     expect(hasBareClass(input, "text-white")).toBe(true);
   });
 
@@ -445,9 +451,11 @@ describe("1c: valores de los editores legibles en ambos temas", () => {
         <EditProfileCouple />
       </MemoryRouter>,
     );
-    const input = (await screen.findByDisplayValue("Roberto", {
-      timeout: 5000,
-    })) as HTMLInputElement;
+    const input = (await screen.findByDisplayValue(
+      "Roberto",
+      {},
+      { timeout: 5000 },
+    )) as HTMLInputElement;
     expect(input.className).toContain("text-gray-900");
     expect(input.className).toContain("bg-white/20");
     expect(hasBareClass(input, "text-white")).toBe(false);
@@ -463,9 +471,11 @@ describe("1c: valores de los editores legibles en ambos temas", () => {
         <EditProfileCouple />
       </MemoryRouter>,
     );
-    const input = (await screen.findByDisplayValue("Roberto", {
-      timeout: 5000,
-    })) as HTMLInputElement;
+    const input = (await screen.findByDisplayValue(
+      "Roberto",
+      {},
+      { timeout: 5000 },
+    )) as HTMLInputElement;
     expect(hasBareClass(input, "text-white")).toBe(true);
   });
 });
